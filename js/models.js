@@ -43,9 +43,9 @@ const B = { // length, width, shoulder heights (tail, mid, hood, nose), roof, ca
 };
 const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString();
 const cat = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-export function carGeo({ body, color, dirt = 0, rust = 0, mods = {}, seed = 1, wheels = true }) {
+export function carGeo({ body, color, finish = 'gloss', dirt = 0, rust = 0, mods = {}, seed = 1, wheels = true }) {
   const s = B[body], g = new G(), paint = mix(color, '#9a8767', dirt * .6), dark = mix(color, '#14161c', .55), glass = mods.tint ? '#0c1017' : '#2a4152', w = s.W / 2, H = s.L / 2, chrome = '#e4e8ec', trim = '#22252c';
-  const PAINT = [.24 + dirt * .55, .1, 0], GLASS = [.06, .35, 0], TRIM = [.55, .1, 0], CHROME = [.14, .9, 0], lamp = [.2, 0, .55]; const as = (fx, f) => { g.fx = fx; f(); };
+  const PAINT = { gloss: [.24 + dirt * .55, .1, 0], metal: [.3 + dirt * .5, .6, 0], pearl: [.13 + dirt * .6, .3, .07], matte: [.88, 0, 0] }[finish] || [.24, .1, 0], GLASS = [.06, .35, 0], TRIM = [.55, .1, 0], CHROME = [.14, .9, 0], lamp = [.2, 0, .55]; const as = (fx, f) => { g.fx = fx; f(); };
   // body: a smooth loft from tail to nose
   const K = [[-H, s.c + .24, s.y[0] - .2, .78], [-H + .1, s.c + .1, s.y[0] - .05, .91], [-H + .42, s.c + .02, s.y[0], .985], [-H * .5, s.c, s.y[0] * .5 + s.y[1] * .5 + .01, 1], [0, s.c, s.y[1], 1], [H * .42, s.c, s.y[2] + .012, 1], [H * .74, s.c + .01, s.y[2] * .72 + s.y[3] * .28 + .025, .985], [H - .14, s.c + .06, s.y[3] + .05, .92], [H, s.c + .18, s.y[3] - .1, .78]], st = [];
   for (let i = 0; i < K.length - 1; i++) for (let j = 0; j < 3; j++) st.push([0, 1, 2, 3].map(q => { const P = k => K[Math.max(0, Math.min(K.length - 1, k))][q]; return cat(P(i - 1), P(i), P(i + 1), P(i + 2), j / 3); })); st.push(K.at(-1));
@@ -85,19 +85,8 @@ export function carGeo({ body, color, dirt = 0, rust = 0, mods = {}, seed = 1, w
   const out = g.geo(.62); out.userData = { r: s.r, wx: wx + .06, wz, L: s.L, W: s.W, roof: ro }; return out;
 }
 export function wheelGeo(r, side, bright) { return new G().wheel(side * .0001, 0, 0, r, .24, bright ? '#ffffff' : '#b9bfc7', bright).geo(.62); }
-export const visual = (v, model) => ({ body: model.body, color: v.color, dirt: v.cleaned ? 0 : Math.min(1, (100 - v.c.ext) / 70), rust: Math.max(0, (52 - v.c.ext) / 40), mods: v.mods, seed: +v.id.slice(1) });
+export const visual = (v, model) => ({ body: model.body, color: v.color, finish: v.finish, dirt: v.cleaned ? 0 : Math.min(1, (100 - v.c.ext) / 70), rust: Math.max(0, (52 - v.c.ext) / 40), mods: v.mods, seed: +v.id.slice(1) });
 
-// ---------- people ----------
-const SKIN = ['#f0c8a4', '#d9a07a', '#a86f4b', '#74482f', '#e6b48c'], HAIR = ['#2a211c', '#5b3a24', '#a4703a', '#8d8d8d', '#1c1c20', '#74341f'], TOP = ['#ff5a4e', '#3a9fe8', '#ffc83d', '#35b877', '#9b6fd6', '#f6f1e6', '#3f5a8a', '#ff8f4a'], LEG = ['#33456b', '#5c4b3e', '#6d7787', '#2a2f3c'];
-export function person(n, mat, o = {}) {
-  const h = i => Math.abs(Math.sin(n * 12.9898 + i * 78.233) * 43758.5453) % 1, pk = (a, i) => a[Math.floor(h(i) * a.length)], sk = pk(SKIN, 1), top = o.top || pk(TOP, 2), leg = pk(LEG, 3), hair = pk(HAIR, 4), g = new T.Group(), k = .94 + h(5) * .12;
-  const b = new G(), H = 1.52; b.cyl(0, .72, 0, .2, .3, leg, 12, .21); b.cyl(0, .86, 0, .225, .34, top, 12, .215); b.blob(0, 1.18, 0, .222, top, .5, 2, 0); b.cyl(0, 1.24, 0, .075, .12, sk, 8); b.blob(0, H, 0, .25, sk, 1.02, 2, 0);
-  const st = Math.floor(h(6) * 4); b.blob(0, H + .085, -.045, .262, hair, .82, 2, 0); if (st === 1) { b.blob(0, H - .1, -.13, .2, hair, 1.25, 2, 0); } if (st === 2) b.blob(0, H + .3, -.08, .11, hair, 1, 2, 0); if (st === 3) { b.blob(0, H + .13, -.02, .285, top, .74, 2, 0); b.box(0, H + .1, .3, .3, .035, .22, top); }
-  for (const x of [-.085, .085]) { b.blob(x, H + .005, .222, .036, '#22242c', 1.25, 1, 0); b.blob(x * 1.75, H - .07, .195, .035, mix(sk, '#ff6a5a', .35), .7, 1, 0); } b.blob(0, H - .045, .245, .03, mix(sk, '#b8604a', .3), .9, 1, 0); if (o.tie) b.box(0, .9, .222, .07, .3, .02, '#ff5a4e');
-  const mk = (c1, c2, L, w) => { const q = new G(), r = w / 2; q.cyl(0, -L, 0, r * .86, L, c1, 9, r); q.blob(0, -L - .02, c2 === sk ? 0 : .035, r * 1.12, c2, c2 === sk ? 1 : .72, 1, 0); return q.geo(); }, add = (geo, x, y) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, 0); m.castShadow = true; g.add(m); return m; };
-  add(b.geo(), 0, 0); const lg = mk(leg, '#f4f1ea', .68, .18), ag = mk(top, sk, .4, .135); g.userData = { l: add(lg, -.105, .76), r: add(lg, .105, .76), a: add(ag, -.275, 1.2), b: add(ag, .275, 1.2), ph: h(7) * 6 }; g.scale.setScalar(k); return g;
-}
-export function animate(p, speed, dt, wave) { const u = p.userData; u.a.rotation.z = -.16; u.b.rotation.z = wave ? 0 : .16; u.ph += dt * speed * 2.3; const s = Math.sin(u.ph) * Math.min(1, speed / 3) * .75; u.l.rotation.x = s; u.r.rotation.x = -s; u.a.rotation.x = -s * .8; u.b.rotation.x = wave ? -2.7 + Math.sin(u.ph += dt * 3) * .2 : s * .8; }
 export function sign(text, { w = 6, h = 1.6, bg = '#c8322b', fg = '#fff', px = 64, border } = {}) {
   const c = document.createElement('canvas'); c.width = w * px; c.height = h * px; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); if (border) { x.strokeStyle = border; x.lineWidth = px * .1; x.strokeRect(px * .1, px * .1, c.width - px * .2, c.height - px * .2); }
   let f = h * px * .62; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = fg; do { x.font = `700 ${f}px Fredoka,"Arial Rounded MT Bold",sans-serif`; f *= .94; } while (x.measureText(text).width > c.width * .9 && f > 8); x.fillText(text, c.width / 2, c.height / 2 + f * .05);

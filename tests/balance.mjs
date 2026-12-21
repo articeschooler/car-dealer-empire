@@ -20,14 +20,15 @@ function run(seed, st) {
       const c = s.cust.find(c => c.st === 'wait');
       if (c) { mins.v += .8; E.greet(s, c.id); E.pitch(s, c.id); let r, p = s.cars[c.vid].ask, n = 0; do { const f = p; r = E.counter(s, c.id, Math.max(c.offer, f), c.trade ? c.tmin : 0); p -= Math.round((p - c.offer) * .4 / 5000) * 5000; if (r.state === 'counter' && c.pat < 28) r = E.accept(s, c.id); } while (r.state === 'counter' && n++ < 8); if (!r.ok) E.decline(s, c.id); continue; }
       E.skipTo(s); mins.v += .15; }
-    for (const g of s.goals) E.claim(s, g.key);
+    for (const g of [...s.goals, ...s.week.goals]) E.claim(s, g.key); for (const t of E.trophyReady(s)) E.claimTrophy(s, t.id); for (const o of s.orders.slice()) { const v = E.orderFits(s, o).find(v => E.score(v) >= o.min); if (v) E.deliver(s, o.id, v.id); } if (E.showOn(s) && E.stock(s)[0]) E.enterShow(s, E.stock(s).sort((a, b) => E.showScore(b) - E.showScore(a))[0].id);
     if (s.cash < $c(700) && !E.stock(s).length) { broke++; while (E.sideJob(s).ok); }
     if (E.buyProperty(s).ok) reach[s.tier] = { d: s.day, m: mins.v, sold: s.stats.sold };
     const e = E.check(s); if (e.length) throw Error(e.join());
   }
-  return { reach, sold: s.stats.sold, gross: s.stats.gross, broke, s };
+  return { reach, rank: E.rank(s), sold: s.stats.sold, gross: s.stats.gross, broke, s };
 }
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const [n, st] of Object.entries(styles)) { const N = +process.argv[2] || 100, rs = []; for (let i = 1; i <= N; i++) rs.push(run(i * 7919, st));
   console.log(`\n${n}: profit per car median ${E.usd(med(rs.map(r => r.gross / Math.max(1, r.sold))))}, runs that ever went broke ${rs.filter(r => r.broke).length}/${N}`);
+  console.log(`  final rank level median ${med(rs.map(r => r.rank.l))}`);
   for (let t = 2; t <= 6; t++) { const x = rs.filter(r => r.reach[t]); if (x.length) console.log(`  tier ${t}: reached by ${x.length}/${N}, median day ${med(x.map(r => r.reach[t].d))}, about ${(med(x.map(r => r.reach[t].m)) / 60).toFixed(1)}h hands-on, cars sold ${med(x.map(r => r.reach[t].sold))}`); } }
