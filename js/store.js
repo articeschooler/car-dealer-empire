@@ -1,14 +1,32 @@
-// The shop sells looks, plus one Cash Boost that can be bought again and again. Nothing in it changes prices, luck or speed.
+// The shop sells looks, plus one small Cash Boost a day. Nothing in it changes prices, luck, speed or buyers.
+// House rules: no random boxes, no timers, no power. Every group has something earned by playing, and every item can be tried on first.
 // While TEST is true every item is free and no payment system is connected at all.
 // To sell for real later: set TEST to false and make pay() call the App Store / Google Play plugin.
 export const TEST = true;
 export const CATALOG = {
-  cash: { n: 'Cash Boost', price: 0.99, d: '$3,000 for your business, right away. Buy it as often as you like.', own: [], cash: 3000, art: 'cash' },
-  starter: { n: 'Starter Style', price: 1.99, d: 'Race suit, race helmet and the Mint diner sign colors.', own: ['racing', 'helmet', 'mint-theme'], art: 'racing' },
-  paint: { n: 'Custom Paint Shop', price: 4.99, d: 'Metallic, pearl and matte finishes, plus 8 special colors for your cars.', own: ['paint'], art: 'paint' },
-  closet: { n: 'Black Tie Closet', price: 2.99, d: 'The tuxedo and the gold blazer.', own: ['tux', 'gold'], art: 'tux' },
-  themes: { n: 'Showroom Themes', price: 9.99, d: 'Mint diner, Sunset strip and Gold label colors for your whole lot.', own: ['mint-theme', 'sunset-theme', 'gold-theme'], art: 'theme' },
-  club: { n: 'Founder Pack', price: 19.99, d: 'Every outfit and lot theme, plus a gold founder badge on your profile.', own: ['club', 'racing', 'helmet', 'tux', 'gold', 'mint-theme', 'sunset-theme', 'gold-theme'], art: 'club' },
+  starter: { n: 'Starter Pack', price: 1.99, d: 'A golden retriever for your lot, a race suit and helmet, and Mint diner colors.', own: ['pet:golden', 'racing', 'helmet', 'mint-theme'] },
+  pets: { n: 'Pet Pals', price: 2.99, d: 'A corgi, a dalmatian, a black cat and a goose who wander your lot. Tap to say hello, and pick their names.', own: ['pet:corgi', 'pet:dal', 'pet:goose', 'pet:black'] },
+  land: { n: 'Scenery Pack', price: 4.99, d: 'Turn the whole lot into a snowy village, a cherry blossom park, a desert highway or a beach town.', own: ['land:winter', 'land:blossom', 'land:desert', 'land:beach'] },
+  party: { n: 'Big Finish', price: 1.99, d: 'Celebrate every sale with fireworks or raining cash.', own: ['party:fireworks', 'party:money'] },
+  trucks: { n: 'Show Haulers', price: 1.99, d: 'Every car you buy arrives on a chrome, flame or bubblegum truck.', own: ['truck:chrome', 'truck:flame', 'truck:candy'] },
+  paint: { n: 'Custom Paint Shop', price: 3.99, d: 'Metallic, pearl and matte paint, 8 special colors, racing stripes and two-tone.', own: ['paint', 'wrap:stripe', 'wrap:two'] },
+  closet: { n: 'Big Night Closet', price: 2.99, d: 'A tuxedo, a gold blazer and an aloha shirt.', own: ['tux', 'gold', 'aloha'] },
+  themes: { n: 'Showroom Colors', price: 2.99, d: 'Mint diner, Sunset strip and Gold label for your signs, flags and roofs.', own: ['mint-theme', 'sunset-theme', 'gold-theme'] },
+  club: { n: 'The Whole Lot', price: 14.99, d: 'Everything in the shop, plus a gold Founder badge on your profile.', own: [] },
+  cash: { n: 'Cash Boost', price: 0.99, d: '$3,000 for your business. One a day, so it helps without taking over.', own: [], cash: 3000 },
+};
+CATALOG.club.own = ['club', ...new Set(Object.values(CATALOG).flatMap(c => c.own))];
+export const PARTS = Object.values(CATALOG).filter(c => c.own.length && c !== CATALOG.club), SUM = PARTS.reduce((t, c) => t + Math.round(c.price * 100), 0) / 100;
+// Everything you can put on your lot. free: always yours. earn: [stat, how many, what to do]. Otherwise it comes in a pack.
+export const GROUPS = { pet: 'Pets', land: 'Scenery', party: 'Party', truck: 'Trucks', theme: 'Colors', wrap: 'Paint', you: 'Outfits' };
+export const ITEMS = {
+  pet: { none: { n: 'No pet', free: 1 }, cat: { n: 'Stray cat', d: 'She just showed up one day and stayed.', earn: ['sold', 25, 'Sell 25 cars'] }, golden: { n: 'Golden retriever', d: 'Greets every buyer like an old friend.' }, corgi: { n: 'Corgi', d: 'Short legs, big opinions.' }, dal: { n: 'Dalmatian', d: 'Always first to the delivery truck.' }, goose: { n: 'Goose', d: 'Nobody knows whose goose this is.' }, black: { n: 'Black cat', d: 'Very good luck, whatever people say.' } },
+  land: { green: { n: 'Green grass', free: 1 }, autumn: { n: 'Golden autumn', d: 'Falling leaves, hay bales and a giant pumpkin.', earn: ['sold', 50, 'Sell 50 cars'] }, winter: { n: 'Winter village', d: 'Snow, snowmen and a lit tree on the roof.' }, blossom: { n: 'Cherry blossom', d: 'Pink trees, drifting petals and paper lanterns.' }, desert: { n: 'Desert highway', d: 'Cactus, tumbleweed and one very cool rooftop.' }, beach: { n: 'Beach town', d: 'Palms, surfboards and gulls overhead.' } },
+  party: { confetti: { n: 'Confetti', free: 1 }, balloons: { n: 'Balloons', d: 'Up they go with every sale.', earn: ['sold', 10, 'Sell 10 cars'] }, fireworks: { n: 'Fireworks', d: 'A full sky for every sale.' }, money: { n: 'Raining cash', d: 'For the deals that feel this good.' } },
+  truck: { yellow: { n: 'Yellow flatbed', free: 1 }, checker: { n: 'Checker', d: 'A classic city look.', earn: ['orders', 3, 'Fill 3 customer orders'] }, chrome: { n: 'Big chrome', d: 'Stacks, a grille and a lot of polish.' }, flame: { n: 'Hot rod', d: 'Black with flames down the side.' }, candy: { n: 'Bubblegum', d: 'Pink, white and a big bow.' } },
+  theme: { classic: { n: 'Classic red', free: 1 }, midnight: { n: 'Midnight blue', free: 1 }, mint: { n: 'Mint diner', d: 'Soda shop colors.' }, sunset: { n: 'Sunset strip', d: 'Purple, orange and pink.' }, gold: { n: 'Gold label', d: 'Black and gold, very sharp.' } },
+  wrap: { side: { n: 'Side stripe', d: 'One clean line from nose to tail.', earn: ['jobs', 25, 'Finish 25 repair or cleaning jobs'] }, stripe: { n: 'Racing stripes', d: 'Two stripes over the top.' }, two: { n: 'Two-tone', d: 'The old-school two-color look.' }, pearl: { n: 'Pearl and metallic', d: 'Deep shine in 8 special colors.', key: 'paint' }, matte: { n: 'Matte', d: 'Flat, dark and modern.', key: 'paint' } },
+  you: { racing: { n: 'Race suit', d: 'With a helmet to match.', key: 'racing' }, tux: { n: 'Tuxedo', d: 'For the big deals.', key: 'tux' }, gold: { n: 'Gold blazer', d: 'They will see you coming.', key: 'gold' }, aloha: { n: 'Aloha shirt', d: 'Every day is casual Friday.', key: 'aloha' } },
 };
 const PAID = new Set(Object.values(CATALOG).flatMap(c => c.own)), KEY = 'cde.own'; let mem = null;
 const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { mem = {}; } return mem; };
@@ -16,6 +34,10 @@ const write = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } ca
 export const bought = id => !!read()[id];
 export const owns = item => Object.keys(read()).some(id => CATALOG[id]?.own.includes(item));
 export const locked = item => PAID.has(item) && !owns(item);
+const keyOf = (g, id) => ITEMS[g][id].key || (g === 'theme' ? id + '-theme' : g + ':' + id);
+export const packOf = (g, id) => Object.keys(CATALOG).filter(k => k !== 'club').reverse().find(k => CATALOG[k].own.includes(keyOf(g, id))); // the pack made for it, before the Starter Pack
+export const has = (g, id, s) => { const i = ITEMS[g]?.[id]; return !!i && (i.free || (i.earn ? (s?.stats?.[i.earn[0]] || 0) >= i.earn[1] : false) || owns(keyOf(g, id))) ? true : false; };
+export const earned = s => Object.entries(ITEMS).flatMap(([g, L]) => Object.keys(L).filter(id => L[id].earn && has(g, id, s)).map(id => g + ':' + id));
 let busy = false;
 async function pay(id) { if (TEST) return { ok: true, receipt: 'test-' + id + '-' + Date.now().toString(36) }; return { ok: false, error: 'The shop is not open yet.' }; }
 export async function buy(id) {

@@ -172,6 +172,7 @@ export const TROPHIES = [
 ].map(([id, n, d, stat, q, cash]) => ({ id, n, d, stat, q, cash }));
 export const trophyValue = (s, t) => t.stat === 'models' ? Object.keys(s.book).length : t.stat === 'kept' ? Object.keys(s.garage).length : s.stats[t.stat] || 0;
 export const THEMES = { classic: 'Classic red', midnight: 'Midnight blue', mint: 'Mint diner', sunset: 'Sunset strip', gold: 'Gold label' };
+export const WRAPS = { none: 'Plain', side: 'Side stripe', stripe: 'Racing stripes', two: 'Two-tone' };
 export const FINISH = { gloss: 'Gloss', metal: 'Metallic', pearl: 'Pearl', matte: 'Matte' };
 export const GCAP = [0, 1, 2, 4, 6, 8, 10]; // private garage spaces by property
 const say = (s, k, text, x) => { s.ev.push({ k, text, ...x }); if (s.ev.length > 60) s.ev.shift(); };
@@ -265,7 +266,7 @@ export function newGame(seed, name = 'Alex', biz = 'Main Street Motors', look = 
   return s;
 }
 // Fields added after version 1. Old saves get these filled in when they load.
-const extras = s => ({ av: null, orders: [], garage: {}, trophies: {}, gift: { n: 0, last: 0 }, week: null, show: null, showDay: 7, theme: 'classic', up: {}, log: [], story: null, told: [], paused: false, boost: null, news: '', stats: { sold: 0, gross: 0, jobs: 0, inspected: 0, restored: 0, trades: 0, best: 0, walk: 0, orders: 0, showWins: 0, shows: 0, ups: 0, ...s.stats } });
+const extras = s => ({ av: null, orders: [], garage: {}, trophies: {}, gift: { n: 0, last: 0 }, week: null, show: null, showDay: 7, theme: 'classic', style: {}, up: {}, log: [], story: null, told: [], paused: false, boost: null, news: '', stats: { sold: 0, gross: 0, jobs: 0, inspected: 0, restored: 0, trades: 0, best: 0, walk: 0, orders: 0, showWins: 0, shows: 0, ups: 0, ...s.stats } });
 function dawn(s, first) {
   for (const c in CATS) s.demand[c] = clamp((s.demand[c] || 1) + rr(s, -.045, .045) + (1 - (s.demand[c] || 1)) * .12, .85, 1.15);
   if (s.event && s.day >= s.event.until) { say(s, 'event', `${s.event.n} is over`); s.event = null; }
@@ -494,6 +495,7 @@ export function modify(s, vid, k, color, finish) {
   if (k !== 'paint' && v.mods[k]) return no('Already fitted.'); const c = modCost(v, k); if (s.cash < c) return no(`You need ${usd(c)}.`);
   post(s, 'repair', -c, m.n); addCost(s, v, m.n, c); v.mods[k] = c; if (k === 'paint') { if (COLORS.includes(color) || PREMIUM.includes(color)) v.color = color; v.finish = FINISH[finish] ? finish : v.finish; } return ok();
 }
+export function wrap(s, vid, k) { const v = s.cars[vid] || s.garage[vid]; if (!v || !WRAPS[k]) return no('Not available.'); if (!['inv', 'listed', 'kept'].includes(v.st) || v.wreck && !v.done) return no('That car is busy right now.'); if (k === 'none') delete v.wrap; else v.wrap = k; return ok(); } // looks only: value, buyers and costs never see it
 export const modCost = (v, k) => $c(MODS[k].cost * cls(v).mult ** .8 | 0);
 
 // ---------- listing ----------
@@ -661,7 +663,8 @@ export function buyProperty(s) { const g = propertyGate(s); if (!g) return no('Y
 export const resale = s => Math.round(TIERS[s.tier].price * .7);
 export function downsize(s) { if (s.tier < 2) return no('You are already at the driveway.'); if (stock(s).length > TIERS[s.tier - 1].cap + up(s, 'park')) return no('Too many cars for the smaller property.'); if (s.staff.length > (s.tier > 2 ? TIERS[s.tier - 1].slots + up(s, 'office') : 0)) return no('Too many staff for the smaller property.'); const r = resale(s); post(s, 'property', r, `Sold ${TIERS[s.tier].n}`); s.invested -= TIERS[s.tier].price; s.tier--; return ok({ r }); }
 // Cash bought in the shop. A receipt can only ever be used once, and it never counts as sales profit.
-export function shopCash(s, dollars, receipt) { if (!Number.isInteger(dollars) || dollars <= 0 || dollars > 100000 || !receipt) return no('That purchase is not valid.'); const k = 'shop:' + receipt; if (s.tx[k]) return no('That purchase was already added.'); s.tx[k] = 1; post(s, 'shop', $c(dollars), 'Cash Boost'); jot(s, 'sell', 'Cash Boost from the shop.', $c(dollars)); return ok({ cash: $c(dollars) }); }
+export const canBoost = (s, day) => !(day <= s.boostDay); // one a day, so the shop can never outrun good dealing
+export function shopCash(s, dollars, receipt, day) { if (!Number.isInteger(dollars) || dollars <= 0 || dollars > 100000 || !receipt) return no('That purchase is not valid.'); const k = 'shop:' + receipt; if (s.tx[k]) return no('That purchase was already added.'); if (day != null) { if (!canBoost(s, day)) return no('You already had today’s Cash Boost. Come back tomorrow.'); s.boostDay = day; } s.tx[k] = 1; post(s, 'shop', $c(dollars), 'Cash Boost'); jot(s, 'sell', 'Cash Boost from the shop.', $c(dollars)); return ok({ cash: $c(dollars) }); }
 export function sideJob(s) { if (s.side >= 3) return no('No more odd jobs today.'); s.side++; const p = $c(120); post(s, 'service', p, 'Odd job'); return ok({ p }); }
 export function claim(s, key) { const g = [...s.goals, ...s.week.goals].find(g => g.key === key); if (!g || g.done) return no('Already claimed.'); if (goalProgress(s, g) < g.q) return no('Not finished yet.'); g.done = true; post(s, 'goal', g.cash, key[0] === 'w' ? 'Weekly goal' : 'Daily goal'); return ok({ cash: g.cash }); }
 
@@ -753,4 +756,4 @@ export function migrate(s) { if (!s.ver || s.ver > VERSION) throw Error('This sa
     const x = extras(s), dem = {}; s = { ...x, ...s, stats: x.stats, ver: 3 }; const D = s.decor || {}, U = {}; for (const [a, b] of [['lights', 'light'], ['balloons', 'sign'], ['palms', 'land'], ['tube', 'board'], ['flag', 'sign'], ['coffee', 'lounge']]) if (D[a] != null) U[b] = Math.min(3, (U[b] || 0) + 1); s.up = U; s.stats.ups = Object.values(U).reduce((a, b) => a + b, 0);
     for (const c in CATS) dem[c] = 1; s.demand = dem; s.event = null; delete s.decor; delete s.laps; delete s.relax; s.log = [{ d: s.day, k: 'star', x: 'Welcome back! Your dealership has a new look, and all your cars and cash came with you.' }];
     for (const v of Object.values(s.cars)) { if (['yard', 'drive', 'transit'].includes(v.st)) { v.st = 'transit'; v.until = s.day * DAY + s.t + 5; } if (v.job) { if (v.job.k) v.job.ks = [v.job.k]; } delete v.hold; } for (const c of s.cust) { c.until = s.day + 2; c.chat = []; c.st = 'wait'; } delete s.trophies.gold3; delete s.trophies.gold12; s.news = newsFor(s); }
-  if (!s.week) s.week = { from: s.day, until: s.day, goals: [] }; return s; }
+  if (!s.week) s.week = { from: s.day, until: s.day, goals: [] }; s.style ||= {}; return s; }

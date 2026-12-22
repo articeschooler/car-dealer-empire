@@ -24,9 +24,14 @@
 | Performance on real phones | Not measured |
 | Branches in five towns, sending cars to them | Built, tested |
 | Price advice for slow cars, buttons for many cars at once, town ranking, 48 story events | Built, tested |
+| Shop with try-on: pets, scenery, sale celebrations, trucks, colors, stripes, outfits; one item to earn in most groups | Built, tested |
+| Cash Boost limited to one a day | Built, tested |
+| Photo of the lot to share or save | Built; saving tested, the phone share menu not checked on a real phone |
+| Offline play, Back button, privacy page, delete online save | Built, tested in a simulated phone |
 | Real payments, purchase restore through a store | Not built (mock only) |
-| App Store and Google Play builds | Not built |
+| Google Play build | Builds on GitHub; not signed or tried on a phone yet |
+| App Store build | Not built |
 | Online saves with a player code | Built, tested on Cloudflare's local server with two simulated phones, live |
 | Picks up new versions by itself | Built, tested the same way |
 
-Checks: `npm test` (33 rule tests, 5 save server tests), `npm run balance` (simulated careers), `tests/ui.py` (real buttons; needs Python Playwright and a local server on port 8123).
+Checks: `npm test` (rules, shop, save server, Android files), `npm run balance` (simulated careers), `tests/ui.py` (real buttons; needs Python Playwright and a local server on port 8123).

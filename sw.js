@@ -1,7 +1,7 @@
 // Lets the game open with no connection. Online, every file comes fresh from the site, so updates always win.
 // The saved copy is only used when the page itself could not be reached, so old and new files are never mixed.
 const CACHE = 'cde-1', FILES = ['./', 'style.css', 'manifest.webmanifest', 'icon.png', 'icons/icon-192.png',
-  'js/main.js', 'js/engine.js', 'js/story.js', 'js/store.js', 'js/cloud.js', 'js/scene.js', 'js/models.js', 'js/people.js',
+  'js/main.js', 'js/engine.js', 'js/story.js', 'js/store.js', 'js/decor.js', 'js/party.js', 'js/cloud.js', 'js/scene.js', 'js/models.js', 'js/people.js',
   'vendor/three.min.js', 'vendor/fredoka-latin-600-normal.woff2', 'vendor/fredoka-latin-700-normal.woff2', 'vendor/nunito-latin-700-normal.woff2', 'vendor/nunito-latin-800-normal.woff2'];
 let offline = false;
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

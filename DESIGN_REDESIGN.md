@@ -25,3 +25,11 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Kept: rules engine, cars, characters, outfits, trophies, gifts, car shows, garage, orders, saves.
 - Archived, not deleted: `archive/` holds the old world, interface and styles. Git tag `open-world-version` is the full old game.
 - Old saves (versions 1 and 2) upgrade on load.
+
+## Shop rules
+
+- The shop sells looks. The only thing that touches money is the Cash Boost, $3,000, one a day.
+- No random boxes, countdowns, energy or paid speed-ups. A pack is bought once and kept.
+- Everything can be tried on the player's own lot before getting it.
+- Most groups include something earned by playing: balloons (10 sales), stray cat (25), golden autumn (50), checker truck (3 orders), side stripe (25 jobs).
+- Items live in `js/store.js`, the 3D models in `js/decor.js`, sale celebrations in `js/party.js`.
