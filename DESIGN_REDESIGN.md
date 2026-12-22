@@ -19,7 +19,7 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - **Time.** A business day is 5 minutes, or tap Next day. The clock stops in negotiations, bidding and decisions.
 - **Offers wait.** They are inbox cards that last for days. Closing a negotiation keeps it where it was.
 - **Mistakes are survivable.** Selling a car with a problem nobody knew about earns no reputation, but loses none. Hiding a known problem costs money and reputation.
-- **Shop sells looks only.** No cash, odds or speed. Everything is free while `TEST` is true in `js/store.js`, and no payment system is connected.
+- **Shop.** Looks, plus one repeatable $3,000 Cash Boost (added on request, replacing the original "looks only" rule). No better odds or speed. Everything is free while `TEST` is true in `js/store.js`, and no payment system is connected.
 
 ## Migration from the open-world version
 - Kept: rules engine, cars, characters, outfits, trophies, gifts, car shows, garage, orders, saves.
