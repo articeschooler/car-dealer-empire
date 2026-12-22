@@ -447,9 +447,9 @@ export function prep(s, vid, keys, by) { // start one or more jobs on a car: pay
   v.job = { ks: keys, n: q.length > 1 ? `${q.length} jobs` : q[0].n, back: v.st, from: now(s), until: now(s) + mins * (by ? 2 : 1), by }; v.st = 'job'; return ok({ cost, mins, n: v.job.n });
 }
 export function finishJob(s, vid) {
-  const v = s.cars[vid]; if (!v || v.st !== 'job') return no('No job on that car.'); const { back, by } = v.job, before = score(v), ks = v.job.ks || [v.job.k];
-  for (const k of ks) { if (k.startsWith('d:')) { const d = v.defects.find(x => x.n === k.slice(2)); if (d) d.fixed = true; } else { const e = jobEffect(v, k); for (const p in e) { v.c[p] += e[p]; v.seen[p] = true; } if (k === 'clean') v.cleaned = true; } s.stats.jobs++; if (!by) xp(s, 'mech', 8); }
-  v.st = back; v.job = null; if (before < 90 && score(v) >= 90) s.stats.restored++; return ok();
+  const v = s.cars[vid]; if (!v || v.st !== 'job') return no('No job on that car.'); const { back, by } = v.job, before = score(v), ks = v.job.ks || [v.job.k], news = [];
+  for (const k of ks) { if (k.startsWith('d:')) { const d = v.defects.find(x => x.n === k.slice(2)); if (d) d.fixed = true; } else { const e = jobEffect(v, k); for (const p in e) { v.c[p] += e[p]; v.seen[p] = true; } if (k === 'clean') v.cleaned = true; else for (const d of openDefects(v)) if (d.part === k && !d.found) { d.found = true; news.push(d.n.toLowerCase()); } } s.stats.jobs++; if (!by) xp(s, 'mech', 8); }
+  v.st = back; v.job = null; if (before < 90 && score(v) >= 90) s.stats.restored++; if (news.length && !by) say(s, 'info', `While working on the ${MODELS[v.m].n} you found a problem: ${news.join(', ')}.`); return ok({ news });
 }
 export function worthwhile(s, vid) { // the jobs that clearly add more value than they cost
   const real = s.cars[vid], keys = []; let cost = 0, gain = 0; if (!real) return { keys, cost, gain, mins: 0 }; const v = { ...real, c: { ...real.c }, defects: real.defects.map(d => ({ ...d })) }; let mins = 0;
@@ -553,7 +553,7 @@ export function settle(s, { tx, vid, price, allow = 0, trade = null, by, n = 'Bu
   s.stats.sold++; s.stats.gross += gross; s.stats.best = Math.max(s.stats.best, gross); s.today.gross = (s.today.gross || 0) + gross; s.today.sold = (s.today.sold || 0) + 1; s.book[v.m].sold++;
   let rep = s.rep < 30 ? 2 : s.rep < 60 ? 1 : .5, note = '';
   if (hid.length) { rep = -Math.min(6, 3 + hid.length); const cost = Math.min(s.cash, hid.reduce((a, d) => a + d.cost, 0)); if (cost) post(s, 'refund', -cost, 'Repair refund'); note = `${n} found the ${hid[0].n.toLowerCase()} you kept quiet. You paid ${usd(cost)} and lost reputation.`; }
-  else if (unk.length) { rep = -2; note = `${n} came back: ${unk[0].n.toLowerCase()}. A scan would have caught it.`; }
+  else if (unk.length) { rep = 0; note = `${n} came back with a problem: ${unk[0].n.toLowerCase()}. No reputation this time. A $40 check would have caught it.`; }
   else if (price > f * 1.2) rep = 0;
   s.rep = clamp(Math.round((s.rep + rep) * 10) / 10, 0, 100);
   if (!by) xp(s, 'neg', 30); xp(s, 'mkt', 12); if (s.staff.length) xp(s, 'mgmt', 10);
