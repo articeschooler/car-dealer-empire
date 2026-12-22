@@ -1,7 +1,18 @@
 {
   "name": "car-dealer-empire",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "preview_urls": true,
-  "assets": { "directory": "./" }
+  "preview_urls": false,
+  // The rule tests run before every deploy. If one fails, the live game stays as it was.
+  "build": { "command": "npm test" },
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // No database id on purpose: Cloudflare creates the database on the first deploy and keeps it linked.
+  "d1_databases": [{ "binding": "DB" }],
+  "version_metadata": { "binding": "VERSION" },
+  "ratelimits": [
+    { "name": "NEW_LIMIT", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT", "namespace_id": "7302", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
 }

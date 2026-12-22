@@ -8,3 +8,6 @@ node_modules
 archive
 DESIGN_REDESIGN.md
 IMPLEMENTATION_CHECKLIST.md
+worker
+.wrangler
+.gitignore
