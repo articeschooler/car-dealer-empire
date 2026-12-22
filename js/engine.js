@@ -304,7 +304,7 @@ export function deliver(s, oid, vid) {
   s.orders = s.orders.filter(x => x !== o); s.stats.orders++; jot(s, 'sell', `You found ${o.n} the right car: a ${label(v)}.`, q.gross); if (!q.note) s.rep = clamp(s.rep + 1, 0, 100); q.rep += q.note ? 0 : 1; return { ...q, order: true, look: o.look };
 }
 // ---------- your own garage, car shows, track, extras ----------
-export const gcap = s => GCAP[s.tier] + (s.club ? 4 : 0);
+export const gcap = s => GCAP[s.tier];
 export function keep(s, vid) { const v = s.cars[vid]; if (!v || (v.st !== 'inv' && v.st !== 'listed')) return no('That car is busy right now.'); if (Object.keys(s.garage).length >= gcap(s)) return no(`Your garage holds ${gcap(s)}. A bigger property adds space.`); if (s.cust.some(c => c.vid === vid && c.st === 'deal')) return no('Finish the deal first.'); dropBuyers(s, vid, 'You decided to keep the car'); delete s.cars[vid]; v.st = 'kept'; v.listed = null; s.garage[vid] = v; return ok(); }
 export function unkeep(s, vid) { const v = s.garage[vid]; if (!v) return no('Not in your garage.'); if (space(s) < 1) return no('No parking space on the lot.'); delete s.garage[vid]; v.st = 'inv'; s.cars[vid] = v; return ok(); }
 const RARE = { econ: 0, truck: 5, sport: 12, classic: 17, exotic: 20, hyper: 25 };

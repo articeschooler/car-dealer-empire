@@ -3,24 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>Car Dealer Empire</title>
-<meta name="claude:search" content="Car Dealer Empire is a 3D car dealership tycoon game for phone and desktop. You walk and drive around a small low-poly city, inspect and bid on cars at auction, wash and repair them in minigames, haggle with buyers, take trade-ins, hire staff and grow from a driveway to an empire campus. Players design a detailed character, keep a private garage, fill customer orders, enter car shows and set lap times on a test track. Business simulator, car flipping game, dealership tycoon.">
+<meta name="claude:search" content="Car Dealer Empire is a casual, text-driven car dealership business simulator for phones, played in portrait. You buy cars at auction, prepare them with one tap, answer offers, haggle, take trade-ins, hire staff and buy upgrades that appear on a living 3D model of your lot, growing from a driveway to an empire. Dealership tycoon, business life simulator, car flipping game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f8fe6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view" aria-label="3D city view"></canvas>
-<div id="hud" hidden>
-  <div id="top"><div class="who"><button id="me" data-a="open:profile" aria-label="Your profile"><img alt=""><b></b></button><button class="cash" data-a="open:finance" aria-label="Cash, open finance"><span><b id="cash">$0</b><span id="sub"></span></span></button></div>
-    <div class="tools"><button id="ff" class="round" data-a="skip" aria-label="Skip ahead until something happens"></button><button id="phone" class="round" data-a="open:phone" aria-label="Open phone"></button></div></div>
-  <button id="goal" data-a="goal"></button><div id="buyers"></div>
-  <div id="stick"><i></i></div><div id="drivebar" hidden></div><button id="act" hidden></button>
+<div id="app">
+  <header id="bar" hidden><button id="me" data-a="open:profile" aria-label="Your profile"><img alt=""><b></b></button><button class="cash" data-a="open:finance" aria-label="Cash, open your money page"><b id="cash">$0</b><span id="rep"></span></button><div class="day" id="day"></div><button class="icon" data-a="open:settings" aria-label="Settings"></button></header>
+  <main id="tab"></main>
+  <nav id="nav" hidden aria-label="Main"></nav>
+  <div id="scrim" hidden></div><section id="sheet" hidden aria-label="Details"></section>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="title"><div class="boot">Opening the lot</div></div>
 </div>
-<div id="toasts" role="status" aria-live="polite"></div>
-<section id="sheet" hidden aria-label="Details"></section>
-<div id="game" hidden></div>
-<div id="title"><div class="boot">Loading the city</div></div>
+<div hidden><canvas id="view" aria-label="3D view of your dealership"></canvas></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
