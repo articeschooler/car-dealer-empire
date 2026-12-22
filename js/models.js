@@ -85,7 +85,9 @@ export function carGeo({ body, color, finish = 'gloss', dirt = 0, rust = 0, mods
   const out = g.geo(.62); out.userData = { r: s.r, wx: wx + .06, wz, L: s.L, W: s.W, roof: ro }; return out;
 }
 export function wheelGeo(r, side, bright) { return new G().wheel(side * .0001, 0, 0, r, .24, bright ? '#ffffff' : '#b9bfc7', bright).geo(.62); }
-export const visual = (v, model) => ({ body: model.body, color: v.color, finish: v.finish, dirt: v.cleaned ? 0 : Math.min(1, (100 - v.c.ext) / 70), rust: Math.max(0, (52 - v.c.ext) / 40), mods: v.mods, seed: +v.id.slice(1) });
+// A wreck shows its age: rusty at first, stripped, then gray primer until the paint goes on.
+const wreckLook = (v, model) => { const n = v.rest?.n || 0; return { body: model.body, color: n > 1 ? '#767d87' : mix(v.color, n ? '#5d5a57' : '#4a3a2c', n ? .62 : .7), finish: 'matte', dirt: [.6, .3, .1, .05][n] ?? 0, rust: [3.2, 1.2, 0, 0][n] ?? 0, mods: {}, seed: +v.id.slice(1) }; };
+export const visual = (v, model) => v.wreck && !v.done ? wreckLook(v, model) : ({ body: model.body, color: v.color, finish: v.finish, dirt: v.cleaned ? 0 : Math.min(1, (100 - v.c.ext) / 70), rust: Math.max(0, (52 - v.c.ext) / 40), mods: v.mods, seed: +v.id.slice(1) });
 
 export function sign(text, { w = 6, h = 1.6, bg = '#c8322b', fg = '#fff', px = 64, border } = {}) {
   const c = document.createElement('canvas'); c.width = w * px; c.height = h * px; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); if (border) { x.strokeStyle = border; x.lineWidth = px * .1; x.strokeRect(px * .1, px * .1, c.width - px * .2, c.height - px * .2); }

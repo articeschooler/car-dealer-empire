@@ -1,7 +1,7 @@
 // Car Dealer Empire - game rules. No graphics or browser code in here, so it can be tested in Node.
 // All money is integer cents. Every command checks everything first, then changes state.
 
-import { STORIES } from './story.js';
+import { STORIES, TALES } from './story.js';
 export const VERSION = 3, YEAR = 2026, DAY = 720, STEP = 5; // one business day = 720 game minutes (8am-8pm), five real minutes of play
 export const RATE = DAY / 300; // game minutes per real second
 export const $c = d => Math.round(d * 100);
@@ -110,6 +110,15 @@ const PROFILES = {
   collector: { n: 'Collector', w: 6, will: [1.0, 1.15], bud: [1.05, 1.5], open: [.80, .92], pat: [80, 100], like: ['classic', 'exotic'] },
   loyal:    { n: 'Repeat customer', w: 10, will: [1.0, 1.1], bud: [1.0, 1.25], open: [.88, .95], pat: [90, 100], like: [] },
 };
+// How a buyer haggles. Players see a hint; good negotiators see the name.
+export const TEMPERS = {
+  easy: { n: 'Easygoing', w: 24, hint: ['Smiles a lot and has nowhere to be.', 'Nods along to everything you say.'] },
+  bluff: { n: 'Bluffer', w: 22, hint: ['Says no, but keeps looking back at the car.', 'Has already picked a name for the car.'], d: 'Hold firm when they say it is their last offer.' },
+  stone: { n: 'Poker face', w: 14, hint: ['Arms crossed. You cannot read a thing.', 'Has not blinked since walking in.'], d: 'Moves slowly. Small steps work best.' },
+  chatty: { n: 'Talker', w: 16, hint: ['Has told you about two cousins already.', 'Wants to hear everything about the car.'], d: 'Has all day. Talk the car up.' },
+  quick: { n: 'No-nonsense', w: 12, hint: ['Checks the time before saying hello.', 'Wants one fair number, not a show.'], d: 'Make few moves, and make them good.' },
+  friend: { n: 'Brought a friend', w: 12, hint: ['A friend is already under the hood.', 'Their friend is tapping on the doors.'], d: 'The friend finds every flaw. A clean car impresses them.' } };
+export const temper = (s, c) => { const T = TEMPERS[c.tmp]; return T && { k: c.tmp, n: T.n, hint: T.hint[c.look % T.hint.length], d: T.d, known: lvl(s, 'neg') >= 4 || c.tmp === 'friend' }; };
 const FIRST = 'Dana Marcus Priya Leon Tessa Omar Nina Walt Gloria Hank Imani Theo Ruth Carlos Bea Sam Yuki Andre Holly Pete Farah Gus Lena Mo Jade Ivan Rosa Eli Kim Troy'.split(' ');
 const LAST = 'Alvarez Booker Chen Dorsey Ellis Fuentes Grant Hayes Iverson Jacobs Keller Lowe Mendez Novak Ortiz Pruitt Quinn Reyes Shaw Tran'.split(' ');
 const DEFECTS = [['Leaking head gasket', 'eng', 260], ['Weak alternator', 'eng', 120], ['Slipping clutch', 'trans', 240], ['Worn brake lines', 'tire', 130],
@@ -151,13 +160,14 @@ export const rankOf = x => { let l = 1; while (l < 99 && x >= rankXp(l + 1)) l++
 export const rank = s => { const x = totalXp(s), l = rankOf(x); return { l, name: rankName(l), k: Math.min(1, (x - rankXp(l)) / (rankXp(l + 1) - rankXp(l))) }; };
 export const scale = s => [0, 1, 2.5, 7, 20, 60, 160][s.tier]; // rewards keep pace with your business
 export const TROPHIES = [
-  ['first', 'First of many', 'Sell your first car', 'sold', 1, 150], ['ten', 'Double digits', 'Sell 10 cars', 'sold', 10, 600], ['fifty', 'Regular dealer', 'Sell 50 cars', 'sold', 50, 3000], ['two50', 'Volume king', 'Sell 250 cars', 'sold', 250, 20000], ['thousand', 'One thousand keys', 'Sell 1,000 cars', 'sold', 1000, 150000],
+  ['first', 'First of many', 'Sell your first car', 'sold', 1, 150], ['ten', 'Double digits', 'Sell 10 cars', 'sold', 10, 350], ['fifty', 'Regular dealer', 'Sell 50 cars', 'sold', 50, 3000], ['two50', 'Volume king', 'Sell 250 cars', 'sold', 250, 20000], ['thousand', 'One thousand keys', 'Sell 1,000 cars', 'sold', 1000, 150000],
   ['best2', 'Nice flip', 'Make $2,000 on one car', 'best', $c(2000), 300], ['best10', 'Big fish', 'Make $10,000 on one car', 'best', $c(10000), 1500], ['best100', 'Whale', 'Make $100,000 on one car', 'best', $c(100000), 12000], ['mil', 'Millionaire', 'Earn $1 million in total profit', 'gross', $c(1000000), 25000],
-  ['fix25', 'Grease monkey', 'Finish 25 repair or cleaning jobs', 'jobs', 25, 500], ['fix200', 'Master mechanic', 'Finish 200 jobs', 'jobs', 200, 6000], ['rest5', 'Good as new', 'Bring 5 cars to 90% condition', 'restored', 5, 800], ['rest40', 'Restoration artist', 'Bring 40 cars to 90% condition', 'restored', 40, 8000],
-  ['look20', 'Sharp eye', 'Check over 20 cars', 'inspected', 20, 400], ['trade10', 'Horse trader', 'Complete 10 trade-ins', 'trades', 10, 1500], ['ord5', 'On a mission', 'Fill 5 customer orders', 'orders', 5, 900], ['ord40', 'They always call you', 'Fill 40 customer orders', 'orders', 40, 10000],
-  ['show1', 'Best in show', 'Win a car show', 'showWins', 1, 1000], ['up5', 'Fixer upper', 'Buy 5 property upgrades', 'ups', 5, 1200], ['up20', 'Dream dealership', 'Buy 20 property upgrades', 'ups', 20, 40000], ['show10', 'Show legend', 'Win 10 car shows', 'showWins', 10, 15000],
-  ['book10', 'Collector', 'Own 10 different models', 'models', 10, 1200], ['book30', 'Car encyclopedia', 'Own every model', 'models', 30, 60000], ['keep5', 'Private collection', 'Keep 5 cars in your own garage', 'kept', 5, 4000],
+  ['fix25', 'Grease monkey', 'Finish 25 repair or cleaning jobs', 'jobs', 25, 300], ['fix200', 'Master mechanic', 'Finish 200 jobs', 'jobs', 200, 6000], ['rest5', 'Good as new', 'Bring 5 cars to 90% condition', 'restored', 5, 400], ['rest40', 'Restoration artist', 'Bring 40 cars to 90% condition', 'restored', 40, 8000],
+  ['look20', 'Sharp eye', 'Check over 20 cars', 'inspected', 20, 400], ['trade10', 'Horse trader', 'Complete 10 trade-ins', 'trades', 10, 1500], ['ord5', 'On a mission', 'Fill 5 customer orders', 'orders', 5, 350], ['ord40', 'They always call you', 'Fill 40 customer orders', 'orders', 40, 10000],
+  ['show1', 'Best in show', 'Win a car show', 'showWins', 1, 1000], ['up5', 'Fixer upper', 'Buy 5 property upgrades', 'ups', 5, 800], ['up20', 'Dream dealership', 'Buy 20 property upgrades', 'ups', 20, 40000], ['show10', 'Show legend', 'Win 10 car shows', 'showWins', 10, 15000],
+  ['book10', 'Collector', 'Own 10 different models', 'models', 10, 500], ['book30', 'Car encyclopedia', 'Own every model', 'models', 30, 60000], ['keep5', 'Private collection', 'Keep 5 cars in your own garage', 'kept', 5, 4000],
   ['br1', 'Second location', 'Open a branch in another town', 'branches', 1, 8000], ['br5', 'Household name', 'Open all five branches', 'branches', 5, 250000], ['send20', 'Well connected', 'Send 20 cars to your branches', 'sent', 20, 20000],
+  ['wreck1', 'Back from the dead', 'Finish a full restoration', 'resto', 1, 1500], ['wreck10', 'The resurrector', 'Finish 10 full restorations', 'resto', 10, 30000], ['tale5', 'Story hunter', 'Find 5 cars with a story', 'tales', 5, 1500], ['reg10', 'Like family', 'Welcome back 10 happy customers', 'regulars', 10, 4000],
   ['town5', 'Climbing', 'Pass 5 dealers in town', 'town', 5, 3000], ['town11', 'Top of the town', 'Be number one in town', 'town', 11, 100000],
 ].map(([id, n, d, stat, q, cash]) => ({ id, n, d, stat, q, cash }));
 export const trophyValue = (s, t) => t.stat === 'models' ? Object.keys(s.book).length : t.stat === 'kept' ? Object.keys(s.garage).length : s.stats[t.stat] || 0;
@@ -185,7 +195,7 @@ export const levelXp = l => Math.round(100 * Math.pow(l, 1.5));
 export const lvl = (s, k) => level(s.skills[k]);
 function xp(s, k, n) {
   const a = lvl(s, k), b = rankOf(totalXp(s)); s.skills[k] += n; if (lvl(s, k) > a) say(s, 'level', `${SKILLS[k]} is now level ${lvl(s, k)}`);
-  const c = rankOf(totalXp(s)); if (c > b) { const cash = $c(Math.round((100 + 75 * c) * scale(s) / 10) * 10); post(s, 'goal', cash, `Level ${c} reward`); jot(s, 'star', `You reached level ${c}: ${rankName(c)}.`, cash); say(s, 'rank', `Level ${c}: ${rankName(c)}`, { l: c, name: rankName(c), cash, isNew: rankName(c) !== rankName(b) }); }
+  const c = rankOf(totalXp(s)); if (c > b) { const cash = $c(Math.round((50 + 35 * c) * scale(s) / 10) * 10); post(s, 'goal', cash, `Level ${c} reward`); jot(s, 'star', `You reached level ${c}: ${rankName(c)}.`, cash); say(s, 'rank', `Level ${c}: ${rankName(c)}`, { l: c, name: rankName(c), cash, isNew: rankName(c) !== rankName(b) }); }
 }
 const eff = (s, k) => Math.min(1, lvl(s, k) / 20); // full effect at level 20
 
@@ -196,6 +206,10 @@ export const score = v => Object.keys(WEIGHT).reduce((t, p) => t + WEIGHT[p] * v
 export const openDefects = v => v.defects.filter(d => !d.fixed);
 export const known = v => openDefects(v).filter(d => d.found);
 
+// A few cars have a past that makes them worth more. Nobody knows until someone looks closely.
+function tale(s, m, odds) { if (rnd(s) >= odds) return {}; const c = cat(m), T = TALES.filter(x => !x.cats || x.cats.includes(c)); return { tale: pick(s, T).id }; }
+export const taleOf = v => v.tale && v.tk ? TALES.find(x => x.id === v.tale) : null;
+function reveal(s, v) { if (!v.tale || v.tk) return null; v.tk = true; const T = TALES.find(x => x.id === v.tale); s.stats.tales = (s.stats.tales || 0) + 1; jot(s, 'star', `The ${label(v)} has a story: ${T.t.toLowerCase()}.`); return T; }
 function makeVehicle(s, o = {}) {
   const tier = s.tier, m = o.model ? MODELS[o.model] : (() => {
     const w = { econ: [0, 72, 40, 22, 12, 6, 4][tier], truck: [0, 28, 42, 34, 26, 18, 14][tier], classic: [0, 0, 18, 16, 14, 14, 12][tier], sport: [0, 0, 0, 28, 30, 28, 24][tier], exotic: [0, 0, 0, 0, 18, 26, 28][tier], hyper: [0, 0, 0, 0, 0, 8, 18][tier] };
@@ -209,7 +223,7 @@ function makeVehicle(s, o = {}) {
   if (!o.defects) for (const [n, part, cost] of DEFECTS) if (defects.length < 3 && rnd(s) < .055 + (70 - c[part]) * .002)
     defects.push({ n, part, cost: $c(Math.round(cost * CLASSES[m.cls].mult * rr(s, .8, 1.25) / 5) * 5), found: false, fixed: false });
   return { id: id(s, 'V'), m: m.id, year, mi, c, seen: { ext: true }, defects, accident: o.accident ?? rnd(s) < .16, color: o.color || pick(s, COLORS),
-    mods: {}, noise: rr(s, -1, 1), basis: 0, costs: [], ask: 0, st: 'lot', day: s.day, listed: null, cleaned: false, disclose: true, src: 'Auction' };
+    mods: {}, ...(o.plain ? {} : tale(s, m, o.tale ?? .05)), noise: rr(s, -1, 1), basis: 0, costs: [], ask: 0, st: 'lot', day: s.day, listed: null, cleaned: false, disclose: true, src: 'Auction' };
 }
 // see = 'true' (everything), 'buyer' (what a buyer is told), 'you' (what you have found out)
 export function value(s, v, see = 'true') {
@@ -222,7 +236,7 @@ export function value(s, v, see = 'true') {
   const ds = see === 'true' ? openDefects(v) : see === 'you' ? known(v) : v.disclose ? known(v) : [];
   for (const d of ds) x -= d.cost * 1.35;
   let mod = 0; for (const k in v.mods) mod += v.mods[k] * MODS[k].f * (m.cls === 'sport' || m.cls === 'classic' ? 1.1 : .9);
-  x += Math.min(mod, x * .15);
+  x += Math.min(mod, x * .15); if (v.tale && v.tk) x *= TALES.find(q => q.id === v.tale)?.m || 1; if (v.wreck && !v.done) x *= .72; if (v.done) x *= v.done === 'orig' ? 1.15 : 1.05;
   return Math.round(clamp(x, Math.max($c(300), m.base * .03), m.base * 1.6));
 }
 export function estimate(s, v) { // what the player sees: a range that narrows with appraisal skill
@@ -264,15 +278,17 @@ function dawn(s, first) {
     const cheap = (lots.length < 3 && s.tier === 1) || (lots.length < 2 && s.cash < $c(4000));
     lots.push(makeLot(s, makeVehicle(s, cheap ? { cls: 'econ', year: ri(s, 2004, 2011) } : {})));
   }
+  if (!first && struggling(s)) { const v = makeVehicle(s, { cls: 'econ', year: ri(s, 2003, 2008), q: rr(s, 45, 65), plain: 1 }), fee = tow(v) + $c(60), top = Math.max($c(200), Math.floor((s.cash - fee) * .7 / 5000) * 5000); lots[0] = makeLot(s, v, { start: Math.min(top, $c(200)), reserve: Math.min(top, $c(250)), rivals: [{ n: 'Hank P.', max: Math.round(top * .8 / 5000) * 5000 }], starter: true }); say(s, 'info', 'Times are tight. Rent and wages can wait, and Lot 1 is a car you can afford.'); }
+  if (!first && !s.stats.sold) for (const l of lots.slice(0, 2)) { const top = r50(ceiling(s, l.v) * .78); if (top > l.start) { l.reserve = Math.min(l.reserve, top); for (const x of l.rivals) x.max = Math.min(x.max, top); } } // nobody should lose their first week
   s.auction = { day: s.day, lots };
   // private sellers + one rough project car
   s.market = [];
-  for (let i = 0; i < 3; i++) { const v = makeVehicle(s, i === 2 ? { q: rr(s, 14, 30) } : {}); v.src = i === 2 ? 'Barn find' : 'Private seller'; s.market.push({ v, price: r50(Math.max($c(300), value(s, v) * (i === 2 ? rr(s, .58, .8) : rr(s, .8, 1)))), project: i === 2 }); }
+  for (let i = 0; i < 3; i++) { const wreck = i === 2 && { q: rr(s, 14, 28), tale: .3, cls: rnd(s) < [0, .4, .7, .75, .75, .75, .75][s.tier] ? s.tier > 2 && rnd(s) < .4 ? 'sport' : 'classic' : undefined }, v = makeVehicle(s, wreck || {}); v.src = i === 2 ? 'Barn find' : i ? 'Private seller' : 'Quick sale'; if (i === 2) v.wreck = true; s.market.push({ v, price: r50(Math.max($c(300), value(s, v) * (i === 2 ? rr(s, .8, .98) : i ? rr(s, .8, 1) : rr(s, .64, .8)))), project: i === 2 }); }
   s.side = 0; s.seenLook = { n: 0, high: 0 };
   const pool = GOALS.filter(g => !g.tier || s.tier >= g.tier), gs = [];
-  while (gs.length < 3) { const g = pick(s, pool); if (gs.some(x => x.id === g.id)) continue; gs.push({ id: g.id, key: s.day + g.id, q: g.q(s.tier), from: s.stats[g.stat], cash: $c(g.cash * [0, 1, 2, 5, 12, 30, 80][s.tier]), done: false }); }
+  while (gs.length < 3) { const g = pick(s, pool); if (gs.some(x => x.id === g.id)) continue; gs.push({ id: g.id, key: s.day + g.id, q: g.q(s.tier), from: s.stats[g.stat], cash: $c(Math.round(g.cash * [0, .5, 1.6, 3.6, 8, 20, 55][s.tier] / 5) * 5), done: false }); }
   s.goals = gs;
-  if (!s.week || s.day >= s.week.until) { const w = []; while (w.length < 3) { const g = pick(s, WEEKLY); if (w.some(x => x.id === g.id)) continue; w.push({ id: g.id, key: 'w' + s.day + g.id, q: g.q(s.tier), from: s.stats[g.stat] || 0, cash: $c(g.cash * scale(s)), done: false }); } s.week = { from: s.day, until: s.day + 7, goals: w }; }
+  if (!s.week || s.day >= s.week.until) { const w = []; while (w.length < 3) { const g = pick(s, WEEKLY); if (w.some(x => x.id === g.id)) continue; w.push({ id: g.id, key: 'w' + s.day + g.id, q: g.q(s.tier), from: s.stats[g.stat] || 0, cash: $c(Math.round(g.cash * .5 * scale(s) / 5) * 5), done: false }); } s.week = { from: s.day, until: s.day + 7, goals: w }; }
   // customer orders
   s.orders = s.orders.filter(o => { if (s.day <= o.until) return true; say(s, 'info', `${o.n} found a car somewhere else`); return false; });
   while (s.orders.length < (s.tier < 2 ? 2 : 3)) s.orders.push(makeOrder(s));
@@ -295,7 +311,7 @@ const WANT = { hatch: 'small hatchback', sedan: 'sedan', wagon: 'wagon', pickup:
 const WHY = { hatch: ['My daughter just got her license.', 'I need something easy to park.'], sedan: ['My old one finally gave up.', 'Just need to get to work and back.'], wagon: ['We are a camping family now.', 'Two dogs. Big ones.'], pickup: ['Starting my own landscaping business.', 'I promised my dad I would find a good one.'], suv: ['Baby number three is on the way!', 'We are moving up to the mountains.'], van: ['My band needs wheels.', 'I am opening a flower shop.'], classic: ['My parents drove one on their honeymoon.', 'I had one in high school and never got over it.'], muscle: ['Turning sixty. My wife said yes.', 'I want to hear it before I see it.'], coupe: ['I got the promotion!', 'Weekend car. No kids allowed.'], roadster: ['Retired last Friday. Top down from now on.', 'We are driving the whole coast road.'], exotic: ['Money is not the problem. Finding a good one is.', 'My lawyer says I deserve it.'] };
 function makeOrder(s) {
   const pool = Object.values(MODELS).filter(m => CLASSES[m.cls].tier <= Math.max(s.tier, 1)), m = wpick(s, pool, m => (m.cls === 'econ' ? 4 : m.cls === 'truck' ? 3 : 2) * (s.orders.some(o => o.body === m.body) ? .1 : 1));
-  const used = s.orders.map(o => o.n.split(' ')[0]); return { id: id(s, 'O'), n: pick(s, FIRST.filter(n => !used.includes(n))) + ' ' + pick(s, LAST), look: ri(s, 0, 9999), body: m.body, min: ri(s, 11, 17) * 5, mult: Math.round(rr(s, 112, 128)) / 100, until: s.day + ri(s, 4, 7), why: pick(s, WHY[m.body]) };
+  const used = s.orders.map(o => o.n.split(' ')[0]); return { id: id(s, 'O'), n: pick(s, FIRST.filter(n => !used.includes(n))) + ' ' + pick(s, LAST), look: ri(s, 0, 9999), body: m.body, min: ri(s, 11, 17) * 5, mult: Math.round(rr(s, 103, 111)) / 100, until: s.day + ri(s, 4, 7), why: pick(s, WHY[m.body]) };
 }
 export const orderText = o => `${/^[aeiou]|^SUV/.test(WANT[o.body]) ? 'An' : 'A'} ${WANT[o.body]} in ${o.min}% shape or better`;
 export const orderFits = (s, o) => stock(s).filter(v => MODELS[v.m].body === o.body && (v.st === 'inv' || v.st === 'listed') && !s.cust.some(c => c.vid === v.id && c.st === 'deal'));
@@ -321,12 +337,13 @@ export function enterShow(s, vid) {
 export function claimTrophy(s, tid) { const t = TROPHIES.find(t => t.id === tid); if (!t || s.trophies[tid]) return no('Already claimed.'); if (trophyValue(s, t) < t.q) return no('Not finished yet.'); s.trophies[tid] = s.day; post(s, 'goal', $c(t.cash), t.n); return ok({ cash: $c(t.cash) }); }
 export const trophyReady = s => TROPHIES.filter(t => !s.trophies[t.id] && trophyValue(s, t) >= t.q);
 // Daily gift: one per real day. Missing days never resets it.
-export const giftCash = (s, i) => $c(Math.round([150, 200, 250, 300, 400, 500, 1200][i % 7] * scale(s)));
+export const giftCash = (s, i) => $c(Math.round([100, 120, 150, 180, 220, 280, 700][i % 7] * scale(s)));
 export const giftReady = (s, day) => s.stats.sold > 0 && day > s.gift.last;
 export function claimGift(s, day) { if (!giftReady(s, day)) return no('Come back tomorrow.'); const c = giftCash(s, s.gift.n); s.gift = { n: s.gift.n + 1, last: day }; post(s, 'goal', c, 'Daily gift'); return ok({ cash: c }); }
 function makeLot(s, v, o = {}) {
   const f = value(s, v), n = ri(s, 2, 4), rivals = [];
   for (let i = 0; i < n; i++) rivals.push({ n: pick(s, FIRST) + ' ' + pick(s, LAST)[0] + '.', max: r50(f * rr(s, .58, .88)) });
+  if (!o.starter && s.stats.sold > 1 && rnd(s) < .4) { const i = clamp(Math.round(s.tier * 1.6) - 2 + ri(s, 0, 3), 0, RIVALS.length - 1), R = RIVALS[i], c = cat(MODELS[v.m]), love = R.love === 'rough' ? score(v) < 50 : R.love?.includes(c); rivals[0] = { n: R.p, i, max: r50(f * (love ? rr(s, .72, .92) : rr(s, R.lo || .55, R.up || .8))), jump: R.jump }; }
   const start = Math.max($c(300), Math.round(f * rr(s, .44, .56) / 10000) * 10000);
   return { v, start, reserve: Math.max(start, r50(f * rr(s, .52, .72))), cur: 0, lead: null, rivals, st: 'open', log: [], ...o };
 }
@@ -334,7 +351,7 @@ function tutorialLot(s, i) {
   const v = makeVehicle(s, i ? { model: 'lark', year: 2009, mi: 124300, c: { ext: 58, int: 60, eng: 62, trans: 70, tire: 45 }, defects: [], accident: false, color: COLORS[3] }
     : { model: 'dart', year: 2010, mi: 98200, c: { ext: 48, int: 52, eng: 60, trans: 74, tire: 34 }, defects: [], accident: false, color: COLORS[0] });
   v.noise = 0;
-  return makeLot(s, v, { start: $c(1400), reserve: $c(1700), rivals: [{ n: 'Hank P.', max: $c(2100) }, { n: 'Gloria B.', max: $c(1800) }], starter: true });
+  return makeLot(s, v, { start: $c(1400), reserve: $c(1600), rivals: [{ n: 'Hank P.', max: $c(1800) }, { n: 'Gloria B.', max: $c(1650) }], starter: true });
 }
 export const GOAL = g => { const t = [...GOALS, ...WEEKLY].find(x => x.id === g.id); return { text: t.n.replace('{q}', g.q).replace('{$}', usd(g.q)), stat: t.stat }; };
 export const goalProgress = (s, g) => Math.min(g.q, (s.stats[GOAL(g).stat] || 0) - g.from);
@@ -345,6 +362,7 @@ export const auctionFee = h => Math.max($c(75), Math.round(h * .03));
 export const nextBid = l => l.cur ? l.cur + increment(l.cur) : l.start;
 export const tow = v => $c(cls(v).tow);
 export function repairBill(s, v) { // expected cost to bring known problems into shape
+  if (canRestore(v)) return v.rest ? (4 - v.rest.n) * v.rest.step : restPlan(s, v, 'orig').cost;
   let t = 0; for (const p in PARTS) { const c = v.seen[p] ? v.c[p] : 58; if (c < 70) t += (75 - c) * UNIT[p] * cls(v).mult * 60; }
   return Math.round(t) + known(v).reduce((a, d) => a + d.cost, 0);
 }
@@ -362,12 +380,12 @@ export function bid(s, vid, amt) {
   l.cur = amt; l.lead = 'you'; l.log.push({ w: 'You', a: amt });
   const next = nextBid(l), live = l.rivals.filter(r => r.max >= next); l.round = (l.round || 0) + 1;
   if (live.length) { // rivals push harder each round, so every lot is settled in a handful of bids
-    const r = l.round > 2 ? live.reduce((a, b) => a.max > b.max ? a : b) : pick(s, live), jump = [.4, .6, .85, 1, 1][Math.min(4, l.round - 1)]; l.cur = Math.max(next, Math.min(r.max, r50(next + (r.max - next) * jump))); l.lead = r.n; l.log.push({ w: r.n, a: l.cur }); return ok({ state: 'outbid', by: r.n, cur: l.cur }); }
+    const r = l.round > 2 ? live.reduce((a, b) => a.max > b.max ? a : b) : pick(s, live), jump = r.jump ? 1 : [.4, .6, .85, 1, 1][Math.min(4, l.round - 1)]; l.cur = Math.max(next, Math.min(r.max, r50(next + (r.max - next) * jump))); l.lead = r.n; l.log.push({ w: r.n, a: l.cur }); return ok({ state: 'outbid', by: r.n, cur: l.cur }); }
   if (amt < l.reserve) return ok({ state: 'reserve', cur: amt });
   return win(s, l);
 }
 function win(s, l) {
-  const v = l.v, fee = auctionFee(l.cur); l.st = 'won';
+  const v = l.v, fee = auctionFee(l.cur); l.st = 'won'; for (const x of l.rivals) if (x.i != null && l.log.some(y => y.w === x.n)) { (s.duel ||= {})[x.i] = (s.duel[x.i] || 0) + 1; }
   post(s, 'purchase', -l.cur, label(v)); addCost(s, v, 'Hammer price', l.cur);
   post(s, 'fee', -fee, 'Auction fee'); addCost(s, v, 'Auction fee', fee);
   const c = tow(v); post(s, 'tow', -c, label(v)); addCost(s, v, 'Delivery', c); own(s, v, 'transit'); v.until = now(s) + 15; jot(s, 'buy', `You won a ${label(v)} at auction.`, -(l.cur + fee + c));
@@ -407,7 +425,7 @@ export function inspect(s, vid, part) {
   const v = find(s, vid); if (!v) return no('That car is gone.');
   if (part === 'all') { // one tap: look over everything
     if (inspected(v)) return no('Already checked.'); if (s.cash < SCAN) return no('A full check costs $40.');
-    for (const p of ['int', 'eng', 'tire']) if (!v.seen[p]) inspect(s, vid, p); return v.seen.trans ? ok({ found: known(v) }) : inspect(s, vid, 'scan'); }
+    for (const p of ['int', 'eng', 'tire']) if (!v.seen[p]) inspect(s, vid, p); const q = v.seen.trans ? ok({ found: known(v) }) : inspect(s, vid, 'scan'); if (q.ok) q.tale = reveal(s, v); return q; }
   if (part === 'scan') {
     if (v.seen.trans) return no('Already scanned.'); if (s.cash < SCAN) return no('A scan costs $40.');
     post(s, 'inspect', -SCAN, 'Diagnostic scan'); if (s.cars[vid]) addCost(s, v, 'Diagnostic scan', SCAN);
@@ -431,7 +449,7 @@ function jobEffect(v, k) {
 }
 export function jobQuote(s, v, k) { // exact price, time, condition gain and value gain for one job
   const d = k.startsWith('d:') ? openDefects(v).find(x => x.n === k.slice(2) && x.found) : null, off = (1 - .15 * eff(s, 'mech')) * (1 - .05 * Math.min(3, s.up.repair || 0));
-  if (!d && !JOBS[k]) return no('Unknown job.');
+  if (!d && !JOBS[k]) return no('Unknown job.'); if (canRestore(v) && k !== 'clean') return no('This one is too far gone for quick repairs. It needs a full restoration.');
   if (d) return ok({ k, cost: $c(Math.round(d.cost / 100 * .65 * off)), gain: Math.round(d.cost * 1.35), n: 'Fix ' + d.n.toLowerCase(), mins: 20, defect: d, pts: 0 });
   if (k === 'clean' && v.cleaned) return no('Already clean.');
   const e = jobEffect(v, k), pts = Object.values(e).reduce((a, b) => a + b, 0); if (pts < 1 && k !== 'clean') return no('Already in top shape.');
@@ -450,9 +468,20 @@ export function prep(s, vid, keys, by) { // start one or more jobs on a car: pay
 }
 export function finishJob(s, vid) {
   const v = s.cars[vid]; if (!v || v.st !== 'job') return no('No job on that car.'); const { back, by } = v.job, before = score(v), ks = v.job.ks || [v.job.k], news = [];
-  for (const k of ks) { if (k.startsWith('d:')) { const d = v.defects.find(x => x.n === k.slice(2)); if (d) d.fixed = true; } else { const e = jobEffect(v, k); for (const p in e) { v.c[p] += e[p]; v.seen[p] = true; } if (k === 'clean') v.cleaned = true; else for (const d of openDefects(v)) if (d.part === k && !d.found) { d.found = true; news.push(d.n.toLowerCase()); } } s.stats.jobs++; if (!by) xp(s, 'mech', 8); }
+  for (const k of ks) { if (k.startsWith('d:')) { const d = v.defects.find(x => x.n === k.slice(2)); if (d) d.fixed = true; } else { const e = jobEffect(v, k); for (const p in e) { v.c[p] += e[p]; v.seen[p] = true; } if (k === 'clean') v.cleaned = true; else { if (k === 'int') { const T = reveal(s, v); if (T) say(s, 'info', `While working on the ${MODELS[v.m].n} you found papers: ${T.t.toLowerCase()}!`); } for (const d of openDefects(v)) if (d.part === k && !d.found) { d.found = true; news.push(d.n.toLowerCase()); } } } s.stats.jobs++; if (!by) xp(s, 'mech', 8); }
   v.st = back; v.job = null; if (before < 90 && score(v) >= 90) s.stats.restored++; if (news.length && !by) say(s, 'info', `While working on the ${MODELS[v.m].n} you found a problem: ${news.join(', ')}.`); return ok({ news });
 }
+// Full restorations: four stages, one business day each. The car keeps its space but not your repair bay.
+export const STAGES = ['Strip it down', 'Metal and rust', 'Engine and gearbox', 'Paint and interior'];
+export const canRestore = v => !!v.wreck && !v.done;
+export function restPlan(s, v, k) { const w = { ...v, c: Object.fromEntries(Object.keys(PARTS).map(p => [p, 95])), defects: [], rest: null, done: k }, a = value(s, v, 'you'), b = value(s, w, 'you'), P = { ...v, tale: null, wreck: false }, base = value(s, { ...P, c: w.c, defects: [] }) - value(s, P) * .72; // the work costs the same whether or not the car is famous
+  const cost = Math.max($c(400), Math.round(Math.min(base * (k === 'orig' ? .76 : .67), (b - a) * .86) / 4 / 5000) * 5000 * 4); return { cost, step: cost / 4, now: a, after: b, gain: b - a - cost }; }
+export function restore(s, vid, k) { // start, or pay for the next stage
+  const v = s.cars[vid]; if (!v || v.st !== 'inv') return no('That car is busy right now.'); if (!canRestore(v)) return no('Only wrecks need a full restoration.'); if (s.cust.some(c => c.vid === vid)) return no('This car has offers waiting. Answer them first.');
+  const step = v.rest ? v.rest.step : ['orig', 'mod'].includes(k) ? restPlan(s, v, k).step : 0; if (!step) return no('Pick a style first.'); if (s.cash < step) return no(`You need ${usd(step)}.`);
+  v.rest ??= { k, n: 0, step }; post(s, 'repair', -step, STAGES[v.rest.n]); addCost(s, v, STAGES[v.rest.n], step); v.st = 'rest'; v.rest.until = s.day + 1; return ok({ n: v.rest.n, name: STAGES[v.rest.n] }); }
+function restDay(s) { for (const v of stock(s)) if (v.st === 'rest' && s.day >= v.rest.until) { const R = v.rest, left = 4 - R.n; R.n++; v.st = 'inv'; for (const p in PARTS) { v.c[p] = Math.round(v.c[p] + (95 - v.c[p]) / left); v.seen[p] = true; } for (const d of openDefects(v)) { d.found = true; if (R.n > 2) d.fixed = true; }
+    if (R.n === 4) { for (const d of v.defects) d.fixed = true; v.cleaned = true; v.done = R.k; delete v.rest; s.stats.resto = (s.stats.resto || 0) + 1; s.stats.restored++; reveal(s, v); xp(s, 'mech', 80); jot(s, 'star', `You brought the ${label(v)} back from the dead.`); say(s, 'revived', `Your ${label(v)} is finished!`, { vid: v.id }); } else say(s, 'job', `${label(v)}: ${STAGES[R.n - 1].toLowerCase()} is done`); } }
 export function worthwhile(s, vid) { // the jobs that clearly add more value than they cost
   const real = s.cars[vid], keys = []; let cost = 0, gain = 0; if (!real) return { keys, cost, gain, mins: 0 }; const v = { ...real, c: { ...real.c }, defects: real.defects.map(d => ({ ...d })) }; let mins = 0;
   for (let pass = 0; pass < 4; pass++) for (const k of ['clean', ...known(v).map(d => 'd:' + d.n), 'tire', 'eng', 'ext', 'int', 'trans']) {
@@ -496,6 +525,9 @@ export const BRANCHES = {
   lake: { n: 'Lakeside', d: 'Quiet streets, practical people', cats: ['economy', 'sedan'], tier: 3, cost: $c(60000) }, farm: { n: 'Harvest Valley', d: 'Big fields, bigger trucks', cats: ['truck', 'suv'], tier: 3, cost: $c(95000) },
   city: { n: 'Midtown', d: 'Offices, suits and valet parking', cats: ['sedan', 'luxury'], tier: 4, cost: $c(260000) }, coast: { n: 'Palm Coast', d: 'Sunshine and loud engines', cats: ['sports', 'muscle'], tier: 4, cost: $c(420000) }, hills: { n: 'Vista Hills', d: 'Old money and older cars', cats: ['classic', 'exotic'], tier: 5, cost: $c(1400000) } };
 export const MANAGERS = { steady: { n: 'Steady', d: 'Reliable profit every day', lo: .85, hi: 1.05 }, bold: { n: 'Bold', d: 'Some great days, some empty ones', lo: 0, hi: 2.15 } };
+export function goodUpgrade(s) { // something useful the player can comfortably afford right now
+  const need = propertyGate(s), spare = need && need.sales && need.rep ? s.cash - need.t.price - need.t.reserve : s.cash; let best = null;
+  for (const k of ['sign', 'park', 'light', 'land', 'repair', 'board', 'lounge', 'show', 'service', 'detail', 'office']) { const c = upCost(s, k); if (!c || upTier(s, k) > s.tier || c > spare * .25 || k === 'office' && s.staff.length < slots(s)) continue; if (!best || c < best.c * .7) best = { k, c }; } return best; }
 export const branchCost = (s, k) => { const l = s.branch?.[k]?.l || 0; return l >= 3 ? 0 : Math.round(BRANCHES[k].cost * [1, 1.2, 2][l]); };
 const branchBase = (s, k, l) => BRANCHES[k].cost * [0, 1, 2.2, 4.2][l] * .042 * BRANCHES[k].cats.reduce((a, c) => a + (s.demand[c] || 1) * (s.event?.cat?.[c] || 1), 0) / 2;
 export const branchDaily = (s, k, l = s.branch?.[k]?.l || 0) => Math.round(branchBase(s, k, l) / 100) * 100;
@@ -511,10 +543,10 @@ function branchDay(s) { for (const k in s.branch || {}) { const b = s.branch[k],
 
 // ---------- town ranking ----------
 // Eleven other dealers sell at their own steady pace. You climb by selling more cars than they do.
-export const RIVALS = [['Tiny’s Trikes', 'Tiny', 3, .22, 'Technically, a trike is a vehicle.'], ['Gus and Son', 'Gus', 9, .3, 'The son is 54.'], ['Honest Hank’s', 'Hank', 16, .42, 'It is just a name.'], ['Bluebird Motors', 'Birdie', 28, .55, 'Every car gets a name and a song.'], ['Corner Lot Cars', 'Marisol', 46, .75, 'She copied your ads once.'], ['Rust and Shine', 'Dex', 72, .95, 'Mostly rust. Working on the shine.'],
-  ['Valley Auto', 'Joan', 108, 1.2, 'Has never lost a staring contest.'], ['Crown Point Cars', 'Reggie', 160, 1.5, 'Wears a tie on weekends.'], ['Sterling Group', 'Vivian', 235, 1.8, 'Answers calls with "Go."'], ['Maxwell Motors', 'Max', 330, 2.1, 'Owns a helicopter. Mentions it.'], ['Big Lou’s Megalot', 'Lou', 450, 2.4, 'You can see the sign from space.']].map(([n, p, from, rate, d], i) => ({ n, p, from, rate, d, i }));
+export const RIVALS = [['Tiny’s Trikes', 'Tiny', 3, .22, 'Technically, a trike is a vehicle.', { lo: .4, up: .6 }], ['Gus and Son', 'Old Gus', 9, .3, 'The son is 54.', { lo: .5, up: .72, love: ['truck'] }], ['Honest Hank’s', 'Hank', 16, .42, 'It is just a name.', { love: 'rough' }], ['Bluebird Motors', 'Birdie', 28, .55, 'Every car gets a name and a song.', { love: ['economy', 'classic'] }], ['Corner Lot Cars', 'Marisol', 46, .75, 'She copied your ads once.', { lo: .58, up: .8, love: ['sedan'] }], ['Rust and Shine', 'Dex', 72, .95, 'Mostly rust. Working on the shine.', { love: 'rough' }],
+  ['Valley Auto', 'Joan', 108, 1.2, 'Has never lost a staring contest.', { lo: .68, up: .82, love: ['suv', 'truck'] }], ['Crown Point Cars', 'Reggie', 160, 1.5, 'Wears a tie on weekends.', { love: ['luxury', 'sedan'] }], ['Sterling Group', 'Vivian', 235, 1.8, 'Answers calls with "Go."', { jump: 1, lo: .62, up: .84 }], ['Maxwell Motors', 'Max', 330, 2.1, 'Owns a helicopter. Mentions it.', { love: ['exotic', 'sports'], jump: 1 }], ['Big Lou’s Megalot', 'Lou', 450, 2.4, 'You can see the sign from space.', { lo: .64, up: .86 }]].map(([n, p, from, rate, d, x], i) => ({ n, p, from, rate, d, i, ...x }));
 export function town(s) { const a = RIVALS.map(x => ({ ...x, sold: Math.floor(x.from + x.rate * (s.day - 1)) })); a.push({ n: s.biz, p: s.name, you: true, sold: s.stats.sold }); a.sort((x, y) => y.sold - x.sold || (x.you ? -1 : 1)); return { list: a, rank: a.findIndex(x => x.you) + 1, of: a.length }; }
-function townDay(s) { const { rank, list, of } = town(s); if (s.place == null) { s.place = rank; s.stats.town = of - rank; return; } if (rank >= s.place) return; const beat = list[rank], cash = $c(120 * scale(s) * (s.place - rank)); s.place = rank; s.stats.town = of - rank; post(s, 'goal', cash, 'Town ranking'); jot(s, 'star', `You passed ${beat.n} and are now number ${rank} in town.`, cash); say(s, 'rankup', `You are now number ${rank} in town!`, { rank, beat, cash }); }
+function townDay(s) { const { rank, list, of } = town(s); if (s.place == null) { s.place = rank; s.stats.town = of - rank; return; } if (rank >= s.place) return; const beat = list[rank], cash = $c(80 * scale(s) * (s.place - rank)); s.place = rank; s.stats.town = of - rank; post(s, 'goal', cash, 'Town ranking'); jot(s, 'star', `You passed ${beat.n} and are now number ${rank} in town.`, cash); say(s, 'rankup', `You are now number ${rank} in town!`, { rank, beat, cash }); }
 
 // ---------- customers ----------
 export function leadsPerDay(s) {
@@ -523,21 +555,23 @@ export function leadsPerDay(s) {
   return TIERS[s.tier].traffic * (.7 + .006 * s.rep) * (s.ad ? ADS[s.ad.k].x : 1) * (1 + .3 * eff(s, 'mkt')) * (s.event?.leads || 1) * (s.staff.some(e => e.r === 'photo') ? 1.1 : 1) * (1 + up(s, 'sign') + up(s, 'light') + up(s, 'board')) * (s.boost?.day === s.day ? s.boost.x : 1)
     * Math.min(1.15, .55 + .15 * on.length) * comp;
 }
-function arrive(s, sure) {
+function arrive(s, sure, reg) {
   const free = stock(s).filter(v => v.st === 'listed' && s.cust.filter(c => c.vid === v.id).length < 3); if (!free.length) return;
-  const pk = sure ? 'first' : wpick(s, Object.keys(PROFILES), k => PROFILES[k].w * (k === 'loyal' ? s.stats.sold > 8 ? 1 : 0 : 1)), p = PROFILES[pk];
+  const pk = sure ? 'first' : reg ? 'loyal' : wpick(s, Object.keys(PROFILES), k => PROFILES[k].w * (k === 'loyal' ? s.stats.sold > 8 ? 1 : 0 : 1)), p = PROFILES[pk];
   const v = wpick(s, free, v => (p.like.includes(MODELS[v.m].cls) ? 2.5 : 1) * clamp(1.6 - v.ask / value(s, v, 'buyer'), .1, 1));
   const c = { id: id(s, 'C'), n: pick(s, FIRST.filter(n => !s.cust.some(c => c.n.startsWith(n + ' ')))) + ' ' + pick(s, LAST), p: pk, look: ri(s, 0, 9999), vid: v.id, st: 'wait', since: now(s), until: s.day + ri(s, 2, 4), pat: Math.min(100, ri(s, ...p.pat) + up(s, 'lounge')), chat: [], rounds: 0, trust: 0, will: rr(s, ...p.will), bud: rr(s, ...p.bud), open: rr(s, ...p.open), fin: s.tier >= 3 && rnd(s) < .4 };
+  c.tmp = sure ? 'easy' : wpick(s, Object.keys(TEMPERS), k => TEMPERS[k].w * (pk === 'rush' ? k === 'quick' ? 6 : .4 : pk === 'bargain' && k === 'bluff' ? 2 : 1)); if (c.tmp === 'chatty') c.pat = Math.min(100, c.pat + 15);
+  if (reg) { c.will += .04; c.bud += .08; c.reg = { kind: reg.kind, car: reg.car, n: reg.n, d: reg.d }; if (reg.kind === 'self') { c.n = reg.n; c.look = reg.look; } else c.n = c.n.split(' ')[0] + ' ' + reg.n.split(' ')[1]; }
   if (sure) { c.will = 1.06; c.bud = 1.2; c.open = .88; c.pat = 95; }
   price(s, c, v);
   s.seenLook.n++;
-  if (c.max < v.ask * .8 && !sure) { s.seenLook.high++; v.hi = (v.hi || 0) + 1; if (c.max < v.ask * .74 && rnd(s) < .5) return; } // sticker shock: half leave, half try a low offer
+  if (c.max < v.ask * .8 && !sure && !reg) { s.seenLook.high++; v.hi = (v.hi || 0) + 1; if (c.max < v.ask * .74 && rnd(s) < .5) return; } // sticker shock: half leave, half try a low offer
   if (s.tier >= 2 && rnd(s) < .32) {
     const cheap = Object.entries(CLASSES).filter(([k, x]) => MODELS[v.m].base >= $c(30000) ? x.tier <= Math.min(3, s.tier) : k === 'econ').map(([k]) => k);
     const t = makeVehicle(s, { cls: pick(s, cheap) }); t.src = 'Trade-in'; const tv = value(s, t, 'buyer');
     if (tv < c.max * .7) { c.trade = t; c.tmin = r50(tv * rr(s, .55, .78)); c.task = r50(tv * rr(s, .85, 1.02)); }
   }
-  s.cust.push(c); say(s, 'customer', `${c.n.split(' ')[0]} made an offer on your ${label(v)}`, { cid: c.id, vid: v.id });
+  s.cust.push(c); say(s, 'customer', reg ? reg.kind === 'self' ? `${c.n.split(' ')[0]} is back for another car!` : `${c.n.split(' ')[0]} heard about you from ${reg.n.split(' ')[0]}` : `${c.n.split(' ')[0]} made an offer on your ${label(v)}`, { cid: c.id, vid: v.id }); return c;
 }
 function price(s, c, v) {
   const f = value(s, v, 'buyer'), p = PROFILES[c.p], like = p.like.includes(MODELS[v.m].cls);
@@ -546,7 +580,15 @@ function price(s, c, v) {
 }
 export const profile = c => PROFILES[c.p].n;
 const cust = (s, cid) => s.cust.find(c => c.id === cid);
-export function greet(s, cid) { const c = cust(s, cid); if (!c) return no('That buyer has moved on.'); for (const x of s.cust) if (x.st === 'deal') x.st = 'wait'; c.st = 'deal'; return ok({ c }); }
+export function greet(s, cid) { const c = cust(s, cid); if (!c) return no('That buyer has moved on.'); for (const x of s.cust) if (x.st === 'deal') x.st = 'wait'; c.st = 'deal'; if (c.tmp === 'friend' && !c.fr) friendLook(s, c); return ok({ c }); }
+function friendLook(s, c) { // the friend checks the car once, and finds what you did not
+  const v = s.cars[c.vid], bad = openDefects(v).filter(d => !d.found); if (bad.length) { for (const d of bad) d.found = true; const cut = r50(bad.reduce((a, d) => a + d.cost, 0) * 1.1); c.max = Math.max($c(100), c.max - cut); c.offer = Math.min(c.offer, r50(c.max * .92)); c.fr = { bad: bad[0].n }; }
+  else if (!known(v).length && score(v) >= 60) { c.max = Math.min(c.budget, c.max + r50(value(s, v, 'buyer') * .03)); c.fr = { ok: 1 }; } else c.fr = { meh: 1 }; }
+// Some buyers do not leave for good. They sleep on it and come back with a better offer.
+function ponder(s, c, why, odds) { const v = s.cars[c.vid]; if (!c.back && v && (s.later ||= []).length < 6 && rnd(s) < odds * (c.tmp === 'bluff' ? 1.6 : 1)) { s.cust = s.cust.filter(x => x !== c); c.st = 'wait'; s.later.push({ c, day: s.day + ri(s, 1, 2) }); say(s, 'left', `${c.n.split(' ')[0]} wants to think about it`, { cid: c.id }); return 'think'; } leave(s, c, why); return 'left'; }
+function returning(s) { // morning: buyers who thought it over, and happy customers with another car in mind
+  for (const x of (s.later || []).slice()) if (s.day >= x.day) { s.later = s.later.filter(y => y !== x); const c = x.c, v = s.cars[c.vid]; if (!v || v.st !== 'listed' || s.cust.filter(y => y.vid === v.id).length > 2) continue; c.back = true; c.rounds = 1; c.last = null; c.pat = ri(s, 60, 80); c.max = Math.min(c.budget, r50(c.max * 1.02)); c.offer = Math.min(v.ask, r50(c.max - (c.max - Math.min(c.offer, c.max)) * .4)); c.until = s.day + 1; c.since = now(s); s.cust.push(c); say(s, 'customer', `${c.n.split(' ')[0]} came back about your ${MODELS[v.m].n}`, { cid: c.id, vid: v.id }); }
+  for (const g of (s.regs || []).slice()) if (s.day >= g.day) { if (arrive(s, false, g)) { s.regs = s.regs.filter(y => y !== g); s.stats.regulars = (s.stats.regulars || 0) + 1; break; } else if (s.day > g.day + 6) s.regs = s.regs.filter(y => y !== g); } }
 export const putAside = s => { for (const c of s.cust) if (c.st === 'deal') c.st = 'wait'; };
 export function takeOffer(s, cid) { const g = greet(s, cid); if (!g.ok) return g; const r = accept(s, cid); if (!r.ok) putAside(s); return r; }
 const netMax = (c, allow) => c.trade ? c.max - c.tmin + allow : c.max; // highest price they take at this allowance
@@ -555,26 +597,34 @@ export function counter(s, cid, p, allow = 0) {
   if (!Number.isInteger(p) || p <= 0 || !Number.isInteger(allow) || allow < 0) return no('Enter a valid price.');
   if (!c.trade && allow) return no('There is no trade-in.'); if (p > v.ask) return no('You cannot go above your sticker price.'); if (allow > p) return no('The trade allowance cannot be more than the price.');
   if (p <= netMax(c, allow)) return close(s, cid, p, allow);
-  const over = p / Math.max(1, netMax(c, allow)); c.rounds++;
-  c.pat -= (over > 1.12 ? rr(s, 15, 30) : rr(s, 5, 10)) ; c.last = p;
-  const gap = c.max - c.offer; c.offer = Math.min(c.max, Math.ceil((c.offer + gap * ((c.p === 'bargain' ? rr(s, .2, .35) : rr(s, .28, .5)) + .15 * eff(s, 'neg'))) / 5000) * 5000);
+  const over = p / Math.max(1, netMax(c, allow)), T = c.tmp, held = c.last != null && p >= c.last, neg = .15 * eff(s, 'neg'); c.rounds++;
+  c.pat -= (over > 1.12 ? rr(s, 15, 30) : rr(s, 5, 10)) * (held && T !== 'bluff' ? 1.7 : 1) * (T === 'quick' ? 1.5 : T === 'chatty' ? .6 : 1); c.last = p;
+  const final = T === 'bluff' && !c.bluffed; // the famous last offer
+  const step = final ? .1 : T === 'bluff' && held ? .75 : T === 'stone' ? rr(s, .16, .26) : T === 'quick' ? rr(s, .5, .7) : held ? rr(s, .15, .28) : c.p === 'bargain' ? rr(s, .25, .4) : rr(s, .32, .52); if (final) c.bluffed = true;
+  const gap = c.max - c.offer; c.offer = Math.max(c.offer, Math.min(c.max, Math.ceil((c.offer + gap * Math.min(1, step + (final ? 0 : neg))) / 5000) * 5000));
   if (c.trade) c.task = Math.max(c.tmin, c.task - r50((c.task - c.tmin) * .3));
-  if (c.pat <= 0 || c.rounds >= 6) { leave(s, c, 'You could not agree on a price'); return ok({ state: 'left' }); }
-  return ok({ state: 'counter', offer: c.offer, close: over <= 1.05, far: over > 1.12 });
+  if (c.pat <= 0 || c.rounds >= 7) return ok({ state: ponder(s, c, 'You could not agree on a price', .45) });
+  return ok({ state: 'counter', offer: c.offer, close: over <= 1.05, far: over > 1.12, final, held });
+}
+// One last price: they take it or the talk is over. It can win a little more than their limit.
+export const finalOdds = (c, p, allow = 0) => { const o = p / Math.max(1, netMax(c, allow)); return o <= 1 ? 1 : clamp((o <= 1.02 ? .75 : o <= 1.05 ? .42 : o <= 1.09 ? .12 : 0) + (o <= 1.09 ? { bluff: .2, quick: .15, stone: -.12 }[c.tmp] || 0 : 0), 0, .95); };
+export function finalPrice(s, cid, p, allow = 0) {
+  const c = cust(s, cid), v = c && s.cars[c.vid]; if (!c || c.st !== 'deal') return no('No deal open.'); if (!Number.isInteger(p) || p <= 0 || !Number.isInteger(allow) || allow < 0) return no('Enter a valid price.'); if (!c.trade && allow) return no('There is no trade-in.'); if (p > v.ask) return no('You cannot go above your sticker price.'); if (allow > p) return no('The trade allowance cannot be more than the price.');
+  if (rnd(s) < finalOdds(c, p, allow)) return close(s, cid, p, allow); return ok({ state: ponder(s, c, 'Your last price was too high', .35) });
 }
 export function accept(s, cid) { const c = cust(s, cid); if (!c || c.st !== 'deal') return no('No deal open.'); return close(s, cid, c.offer, c.trade && !c.noTrade ? Math.min(c.task, c.offer) : 0); }
-export function pitch(s, cid) { const c = cust(s, cid); if (!c || c.st !== 'deal') return no('No deal open.'); if (c.pitched) return no('You already explained the features.'); const v = s.cars[c.vid]; c.pitched = true; const up = r50(value(s, v, 'buyer') * (rr(s, .012, .028) + .02 * eff(s, 'neg'))); c.max = Math.min(c.budget, c.max + up); c.pat = Math.min(100, c.pat + 6); return ok(); }
+export function pitch(s, cid) { const c = cust(s, cid); if (!c || c.st !== 'deal') return no('No deal open.'); if (c.pitched) return no('You already explained the features.'); const v = s.cars[c.vid]; c.pitched = true; const up = r50(value(s, v, 'buyer') * (rr(s, .012, .028) + .02 * eff(s, 'neg'))); c.max = Math.min(c.budget, c.max + (c.tmp === 'chatty' ? up * 2 : up)); c.pat = clamp(c.pat + (c.tmp === 'quick' ? -10 : c.tmp === 'chatty' ? 14 : 6), 1, 100); return ok(); }
 export const perkCost = v => Math.max($c(40), Math.round(v.ask * .01));
 export function perk(s, cid) { const c = cust(s, cid), v = c && s.cars[c.vid]; if (!c || c.st !== 'deal') return no('No deal open.'); if (c.perk) return no('Already offered.'); const k = perkCost(v); if (s.cash < k) return no('Not enough cash.'); c.perk = true; post(s, 'detail', -k, 'Free service offer'); addCost(s, v, 'Free service offer', k); c.pat = Math.min(100, c.pat + 22); c.max = Math.min(c.budget, c.max + r50(value(s, v, 'buyer') * .025)); return ok(); }
 export function suggest(s, cid, vid) { const c = cust(s, cid), v = s.cars[vid]; if (!c || c.st !== 'deal') return no('No deal open.'); if (c.moved) return no('They already switched once.'); if (!v || v.st !== 'listed' || s.cust.some(x => x.vid === vid)) return no('Pick another listed car.'); c.moved = true; const cash = c.budget; c.vid = vid; price(s, c, v); if (c.max > cash) c.max = c.budget = cash; c.offer = Math.min(c.offer, c.max); c.pat -= 5; return ok({ fits: c.max >= v.ask * .74 }); }
 function leave(s, c, why) { s.cust = s.cust.filter(x => x !== c); s.stats.walk++; say(s, 'left', `${c.n.split(' ')[0]} moved on. ${why}.`, { cid: c.id }); }
-export function decline(s, cid) { const c = cust(s, cid); if (!c) return no('That customer has left.'); leave(s, c, 'No deal today'); return ok(); }
+export function decline(s, cid) { const c = cust(s, cid); if (!c) return no('That customer has left.'); return ok({ state: ponder(s, c, 'No deal today', .2) }); }
 export const commission = s => s.staff.some(e => e.r === 'fin') ? .03 : .015;
 function close(s, cid, p, allow, by) {
   const c = cust(s, cid), v = s.cars[c.vid];
   const r = settle(s, { tx: 'sale:' + v.id, vid: v.id, price: p, allow, trade: allow || (c.trade && !c.noTrade) ? c.trade : null, by, n: c.n }); if (!r.ok) return r;
   if (c.fin) { const k = Math.round(p * commission(s)); post(s, 'finance', k, 'Bank financing commission'); r.fin = k; }
-  s.cust = s.cust.filter(x => x !== c); jot(s, 'sell', `${by ? by.n + ' sold' : 'You sold'} the ${label(v)} to ${c.n}${r.trade ? ` and took in a ${label(r.trade)}` : ''}.`, r.gross); return { ...r, state: 'sold', by, look: c.look };
+  s.cust = s.cust.filter(x => x !== c); jot(s, 'sell', `${by ? by.n + ' sold' : 'You sold'} the ${label(v)} to ${c.n}${r.trade ? ` and took in a ${label(r.trade)}` : ''}.`, r.gross); if (!by && r.rep > 0 && !r.note && rnd(s) < (c.reg ? .4 : .24) && (s.regs ||= []).length < 12) s.regs.push({ n: c.n, look: c.look, day: s.day + ri(s, 4, 12), kind: rnd(s) < .5 ? 'self' : 'family', car: label(v), d: s.day }); return { ...r, state: 'sold', by, look: c.look };
 }
 // One sale, all or nothing. A transaction id can only ever be used once.
 export function settle(s, { tx, vid, price, allow = 0, trade = null, by, n = 'Buyer' }) {
@@ -588,6 +638,7 @@ export function settle(s, { tx, vid, price, allow = 0, trade = null, by, n = 'Bu
   s.stats.sold++; s.stats.gross += gross; s.stats.best = Math.max(s.stats.best, gross); s.today.gross = (s.today.gross || 0) + gross; s.today.sold = (s.today.sold || 0) + 1; s.book[v.m].sold++;
   let rep = s.rep < 30 ? 2 : s.rep < 60 ? 1 : .5, note = '';
   if (hid.length) { rep = -Math.min(6, 3 + hid.length); const cost = Math.min(s.cash, hid.reduce((a, d) => a + d.cost, 0)); if (cost) post(s, 'refund', -cost, 'Repair refund'); note = `${n} found the ${hid[0].n.toLowerCase()} you kept quiet. You paid ${usd(cost)} and lost reputation.`; }
+  else if (v.tale && !v.tk) note = `Later you learn that car had a story: ${TALES.find(x => x.id === v.tale).t.toLowerCase()}. A $40 check would have told you.`;
   else if (unk.length) { rep = 0; note = `${n} came back with a problem: ${unk[0].n.toLowerCase()}. No reputation this time. A $40 check would have caught it.`; }
   else if (price > f * 1.2) rep = 0;
   s.rep = clamp(Math.round((s.rep + rep) * 10) / 10, 0, 100);
@@ -653,23 +704,26 @@ function staffTick(s, T, o) {
 }
 function ready(s, v) { if (s.staff.some(e => e.r === 'detail') && !v.cleaned) return false; if (!s.staff.some(e => e.r === 'mech')) return true; return !known(v).length && !['eng', 'trans', 'tire', 'ext', 'int'].some(p => { if (v.c[p] >= 75) return false; const q = jobQuote(s, v, p); return q.ok && q.gain > q.cost * 1.1 && s.cash > q.cost; }); }
 export const worth = s => s.cash + [...stock(s), ...Object.values(s.garage)].reduce((t, v) => t + value(s, v, 'you'), 0) + s.invested;
+// Out of cars and nearly out of cash: rent and wages wait, and tomorrow brings a car you can afford.
+export const struggling = s => s.cash < $c(1500) && !stock(s).length;
 function endDay(s, o) {
+  const hard = struggling(s);
   const mechs = s.staff.filter(e => e.r === 'mech').length;
   if (s.tier >= 3 && mechs) post(s, 'service', Math.round($c(190) * mechs * (.5 + s.rep / 100) * (1 + s.tier * .15)), 'Service department');
-  const rent = Math.min(s.cash, overhead(s)); if (rent) post(s, 'overhead', -rent, 'Rent and utilities');
-  const pay = payroll(s); if (pay && s.cash >= pay) post(s, 'payroll', -pay, 'Daily wages');
+  const rent = hard ? 0 : Math.min(s.cash, overhead(s)); if (rent) post(s, 'overhead', -rent, 'Rent and utilities');
+  const pay = hard ? 0 : payroll(s); if (pay && s.cash >= pay) post(s, 'payroll', -pay, 'Daily wages');
   else if (pay) { const part = s.staff.filter(e => { const w = ROLES[e.r].wage; if (s.cash >= w) { post(s, 'payroll', -w, 'Daily wages'); return true; } return false; }); say(s, 'bad', `You could not pay everyone. ${s.staff.length - part.length} staff left.`); s.staff = part; }
   if (s.up.service && s.tier >= 3) post(s, 'service', $c(up(s, 'service')), 'Service center');
   branchDay(s); for (const c of s.cust.slice()) if (c.st === 'wait' && c.until <= s.day) leave(s, c, 'They bought elsewhere');
   const d = s.today, spent = -((d.overhead || 0) + (d.payroll || 0) + (d.ads || 0) + (d.refund || 0) + (d.inspect || 0) + Math.min(0, d.life || 0));
   const rep = { d: s.day, sold: d.sold || 0, gross: d.gross || 0, svc: (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0), spent, net: (d.gross || 0) + (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0) - spent, cash: s.cash, worth: worth(s), looks: s.seenLook.n, high: s.seenLook.high };
   s.reports.push(rep); if (s.reports.length > 60) s.reports.shift();
-  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; townDay(s); dawn(s);
+  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; townDay(s); dawn(s); restDay(s); if (!o.offline) returning(s);
   if (!o.offline) { say(s, 'day', '', { rep });
     if (!s.paused && s.staff.some(e => e.r === 'buyer') && space(s) > 0) { const v = makeVehicle(s, {}), p = r50(value(s, v) * rr(s, .74, .85)), t = tow(v); if (p <= s.policy.spend && s.cash >= p + t + payroll(s) + overhead(s)) { post(s, 'purchase', -p, label(v)); addCost(s, v, 'Purchase price', p); post(s, 'tow', -t, label(v)); addCost(s, v, 'Towing', t); v.src = 'Your buyer'; own(s, v, 'transit'); v.until = now(s) + 15; jot(s, 'buy', `Your buyer brought in a ${label(v)}.`, -(p + t)); say(s, 'info', `Your buyer picked up a ${label(v)} for ${usd(p)}`); } } }
 }
 // Next Day: runs the rest of today through the same clock, so costs and offers are the same as waiting.
-export function nextDayInfo(s) { const cost = overhead(s) + payroll(s); return { cost, low: cost > 0 && s.cash < cost * 1.5, going: s.cust.filter(c => c.until <= s.day).length, deal: s.cust.some(c => c.st === 'deal') }; }
+export function nextDayInfo(s) { const cost = struggling(s) ? 0 : overhead(s) + payroll(s); return { cost, low: cost > 0 && s.cash < cost * 1.5, going: s.cust.filter(c => c.until <= s.day).length, deal: s.cust.some(c => c.st === 'deal') }; }
 export function nextDay(s) { if (nextDayInfo(s).deal) return no('Finish or set aside your negotiation first.'); s.acc = 0; const d = s.day; while (s.day === d) tick(s, {}); tick(s, {}); return ok({ rep: s.reports.at(-1) }); }
 // Time away: 1 real hour = 1 business day, up to 8. Needs a salesperson and listed cars.
 export function offline(s, utc) {

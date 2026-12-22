@@ -97,7 +97,7 @@ with sync_playwright() as p:
                 if a:bad[k]=a[:4]
             au('title');pg.screenshot(path=f'/tmp/s_{w}_{int(t*100)}a.png');tap(pg,'titleload');time.sleep(.5);pg.evaluate("()=>__game.close()");au('home');pg.screenshot(path=f'/home/claude/shots/s_{w}_{int(t*100)}b.png')
             for x in ['auction','inventory','deals','business']: pg.evaluate(f"()=>__game.goTab('{x}')");time.sleep(.1);au(x)
-            for k in ['property','town','branches','how','story','upgrades','staff','ads','marketr','finance','goals','trophies','gift','show','garage','book','skills','shop','settings','profile','look','odd']: pg.evaluate(f"()=>__game.open('{k}')");time.sleep(.1);au(k);pg.evaluate("()=>__game.close()")
+            for k in ['property','safe','town','branches','how','story','upgrades','staff','ads','marketr','finance','goals','trophies','gift','show','garage','book','skills','shop','settings','profile','look','odd']: pg.evaluate(f"()=>__game.open('{k}')");time.sleep(.1);au(k);pg.evaluate("()=>__game.close()")
             pg.evaluate("()=>{const g=__game,v=g.E.stock(g.s)[0];if(v)g.open('car',v.id,{tab:'price'})}");time.sleep(.3);au('car');pg.screenshot(path=f'/tmp/s_{w}_{int(t*100)}c.png');pg.evaluate("()=>__game.close()")
             pg.evaluate("()=>{const g=__game,l=g.s.auction.lots.find(l=>l.st=='open');if(l)g.open('bid',l.v.id)}");time.sleep(.2);au('bid');pg.evaluate("()=>{const g=__game;g.close();const c=g.s.cust[0];if(c)g.A.deal(c.id)}");time.sleep(.2);au('deal');pg.screenshot(path=f'/tmp/s_{w}_{int(t*100)}d.png')
             print(w,h,t,json.dumps(bad)[:1500]);pg.close()

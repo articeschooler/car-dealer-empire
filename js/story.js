@@ -52,3 +52,19 @@ export const STORIES = [
   { id: 'statue', t: 'A statue?', min: 5, x: 'Your team wants to put up a statue of your first car.', a: [{ b: 'Do it', cost: 180, o: [O(1, 'It leans a little. So did the car.', { rep: 3, buyers: 1.5 })] }, { b: 'Buy the actual car back', cost: 120, o: [O(1, 'It still smells the same. You sat in it for an hour.', { rep: 4 })] }] },
   { id: 'letter', t: 'A letter', min: 3, x: 'Someone you sold a cheap car to years ago writes: it got her to every shift of nursing school.', a: [{ b: 'Frame it', o: [O(1, 'It hangs by the front desk. New staff read it on day one.', { rep: 4, xp: { mgmt: 50 } })] }, { b: 'Write back', o: [O(1, 'She is buying her next car from you.', { rep: 3, buyers: 1.3 })] }] },
 ];
+
+// Cars with a past. m is what the story does to the price once it is known.
+export const TALES = [
+  { id: 'papers', t: 'One careful owner', x: 'Every receipt since new is in the glovebox, in order, with notes.', m: 1.12 },
+  { id: 'movie', t: 'Movie car', x: 'It was in a chase scene for eleven seconds. There is a photo with the director.', m: 1.35 },
+  { id: 'star', t: 'Owned by a TV star', x: 'The registration has a name you know. So does the parking ticket.', m: 1.28 },
+  { id: 'first', t: 'Number one off the line', x: 'The serial number ends in 0001. The factory kept a letter about it.', m: 1.45 },
+  { id: 'color', t: 'Rare factory color', x: 'Only a few dozen left the factory in this paint.', m: 1.16 },
+  { id: 'race', t: 'Raced in its youth', x: 'There is an old race number under the paint, and a small trophy in the trunk.', m: 1.3, cats: ['sports', 'muscle', 'classic', 'exotic'] },
+  { id: 'police', t: 'Undercover police car', x: 'The extra switches still work. Please do not press the red one.', m: 1.14, cats: ['sedan', 'suv', 'muscle'] },
+  { id: 'taxi', t: 'The lucky taxi', x: 'Three babies were born in the back seat. All three sent a birthday card.', m: 1.1, cats: ['sedan', 'economy', 'suv'] },
+  { id: 'tour', t: 'The band’s tour van', x: 'The ceiling is signed by the whole band, plus someone called Doug.', m: 1.32, cats: ['truck', 'suv', 'economy'] },
+  { id: 'farm', t: 'Three generations', x: 'A grandfather, a daughter and a grandson all learned to drive in it.', m: 1.12, cats: ['truck', 'classic', 'suv'] },
+  { id: 'trip', t: 'Drove around the world', x: 'Forty-one country stickers, one very worn seat.', m: 1.22 },
+  { id: 'prize', t: 'Game show prize', x: 'Won on television in front of a screaming crowd. The giant key is included.', m: 1.15 },
+];

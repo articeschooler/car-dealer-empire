@@ -14,6 +14,10 @@
 | Before and after preview of upgrades | Built, tested |
 | Staff, pause, price floor, offline work up to 8 hours | Built, tested |
 | Goals, trophies, gift, shows, garage, collection, story events | Built, tested by random tapping |
+| Buyer personalities, hold firm, final price, buyers who return | Built, tested |
+| Cars with stories, four-stage restorations, named rivals at auctions | Built, tested |
+| Dark mode with a night lot | Built, tested in a simulated phone |
+| Sign-in with Apple or Google | Not built (needs the owner's developer accounts) |
 | Text size, less motion, sound, vibration, 3D quality settings | Built; layout tested, sound and vibration not checked by ear or hand |
 | Phone, tablet and sideways layouts | Built, tested at six sizes |
 | Home Screen layout on newer iPhones | Fixed in a simulated screen, waiting for a check on a real phone |
