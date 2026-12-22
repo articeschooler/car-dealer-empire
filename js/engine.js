@@ -278,7 +278,7 @@ function dawn(s, first) {
   if (!first && !s.story && s.stats.sold && rnd(s) < .5) { const left = STORIES.filter(x => !s.told.includes(x.id)), q = pick(s, left.length ? left : STORIES); if (!left.length) s.told = []; s.told.push(q.id); s.story = { id: q.id, d: s.day }; }
   if (s.day > s.showDay) { s.showDay += 7; s.show = null; } if (s.day === s.showDay) say(s, 'event', 'The weekly car show is today. Enter your best car!');
 }
-function newsFor(s) { if (s.event) return `${s.event.n}: ${s.event.d}`; const a = Object.entries(s.demand).sort((x, y) => y[1] - x[1]), h = a[0], l = a.at(-1), p = x => Math.round(Math.abs(x[1] - 1) * 100); return h[1] - 1 >= 1 - l[1] ? `${CATS[h[0]]} are in demand, up ${p(h)}%` : `${CATS[l[0]]} are slow right now, down ${p(l)}%. Good time to buy.`; }
+function newsFor(s) { if (s.event) return `${s.event.n}: ${s.event.d}`; const a = Object.entries(s.demand).sort((x, y) => y[1] - x[1]), h = a[0], l = a.at(-1), p = x => Math.round(Math.abs(x[1] - 1) * 100); if (Math.max(p(h), p(l)) < 1) return 'A calm market. Every kind of car sells at a normal price today.'; return h[1] - 1 >= 1 - l[1] ? `${CATS[h[0]]} are in demand, up ${p(h)}%` : `${CATS[l[0]]} are slow right now, down ${p(l)}%. Good time to buy.`; }
 export const story = s => s.story && STORIES.find(x => x.id === s.story.id);
 export const storyCost = (s, a) => a.cost ? $c(Math.round(a.cost * Math.sqrt(scale(s)))) : 0;
 export function choose(s, i) { // answer a text event
