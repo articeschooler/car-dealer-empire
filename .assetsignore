@@ -11,3 +11,4 @@ IMPLEMENTATION_CHECKLIST.md
 worker
 .wrangler
 .gitignore
+android

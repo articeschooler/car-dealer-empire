@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.articeschooler.cardealerempire",
+      "sha256_cert_fingerprints": [
+        "BA:20:05:EC:34:0C:E2:BB:6A:0E:E6:5C:61:7B:F6:3A:FA:2A:17:BF:F4:15:EE:95:AD:7A:7B:56:CD:E5:49:ED"
+      ]
+    }
+  }
+]

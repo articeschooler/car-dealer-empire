@@ -1,1 +1,20 @@
-{"name":"Car Dealer Empire","short_name":"Car Dealer","start_url":"./","display":"standalone","background_color":"#5fbcf7","theme_color":"#ffffff","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "/",
+  "name": "Car Dealer Empire",
+  "short_name": "Car Dealer",
+  "description": "Buy cars at auction, fix them up, haggle with customers and grow a tiny lot into a car dealer empire.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5fbcf7",
+  "theme_color": "#ffffff",
+  "categories": ["games", "simulation"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
