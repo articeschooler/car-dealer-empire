@@ -17,7 +17,13 @@ with sync_playwright() as p:
         pg.goto('http://localhost:8123/index.html');pg.wait_for_function('window.__game',timeout=60000);time.sleep(.6)
         # draw 1 frame in 15 so the test is quick
         pg.evaluate("()=>{const r=__game.W.render;let n=0;__game.W.render=()=>{if(n++%15==0)r()}}");return pg
-    tap=lambda pg,a:pg.locator(f'[data-a^="{a}"]:visible:not([disabled])').first.tap(timeout=6000)
+    def tap(pg,a):
+        L=pg.locator(f'[data-a^="{a}"]:visible:not([disabled])').first
+        try: L.tap(timeout=2500)
+        except Exception:
+            if a.startswith('tab:') and pg.evaluate("()=>['rank','away'].includes(__game.page&&__game.page.k)"): pg.evaluate("()=>__game.close()")
+            if a=='titleload' and pg.evaluate("()=>document.querySelector('#title').hidden"): print('first tap had already opened the game, day',pg.evaluate('()=>__game.s.day')); return
+            L.tap(timeout=4000)
     if W=='career':
         pg=page();tap(pg,'new');time.sleep(.3);tap(pg,'startnew');time.sleep(.3)
         ev=lambda js:pg.evaluate("()=>{const g=__game,E=g.E,s=g.s;"+js+"}");t0=time.time();log=[];firstsale=None;n=0;stuck=0;last=''
@@ -63,7 +69,7 @@ with sync_playwright() as p:
             c=pg.evaluate(JS)
             if c: errs.append('CHECK '+str(c));break
         print('first sale',firstsale,'s; moves',log,'end',{k:st[k] for k in('d','t','sold','cash')});print('audit',pg.evaluate(AUD))
-        sv=pg.evaluate("()=>localStorage.getItem('cde.save')");open('/tmp/qa-save.txt','w').write(sv);pg.reload();pg.wait_for_function('window.__game');time.sleep(.5);tap(pg,'titleload');time.sleep(.5);print('reload',ev("return [s.day,s.stats.sold,E.check(s)]"))
+        sv=pg.evaluate("()=>localStorage.getItem('cde.save')");open('/tmp/qa-save.txt','w').write(sv);pg.reload();pg.wait_for_function('window.__game');time.sleep(.5);print('title',pg.evaluate("()=>[location.href,document.querySelector('#title').innerText.replace(/\\n/g,'|'),document.querySelector('#title').hidden,(localStorage.getItem('cde.save')||'').length,__game.page&&__game.page.k,__game.s.day]"));pg.screenshot(path='/tmp/reload.png');tap(pg,'titleload');time.sleep(.5);print('reload',ev("return [s.day,s.stats.sold,E.check(s)]"))
     if W=='monkey':
         for seed in range(int(sys.argv[2])):
             random.seed(seed);sv=open('/tmp/qa-save.txt').read() if seed%2 else None;pg=page(store={'cde.save':sv} if sv else None)
@@ -91,7 +97,7 @@ with sync_playwright() as p:
                 if a:bad[k]=a[:4]
             au('title');pg.screenshot(path=f'/tmp/s_{w}_{int(t*100)}a.png');tap(pg,'titleload');time.sleep(.5);pg.evaluate("()=>__game.close()");au('home');pg.screenshot(path=f'/home/claude/shots/s_{w}_{int(t*100)}b.png')
             for x in ['auction','inventory','deals','business']: pg.evaluate(f"()=>__game.goTab('{x}')");time.sleep(.1);au(x)
-            for k in ['property','upgrades','staff','ads','marketr','finance','goals','trophies','gift','show','garage','book','skills','shop','settings','profile','look','odd']: pg.evaluate(f"()=>__game.open('{k}')");time.sleep(.1);au(k);pg.evaluate("()=>__game.close()")
+            for k in ['property','town','branches','how','story','upgrades','staff','ads','marketr','finance','goals','trophies','gift','show','garage','book','skills','shop','settings','profile','look','odd']: pg.evaluate(f"()=>__game.open('{k}')");time.sleep(.1);au(k);pg.evaluate("()=>__game.close()")
             pg.evaluate("()=>{const g=__game,v=g.E.stock(g.s)[0];if(v)g.open('car',v.id,{tab:'price'})}");time.sleep(.3);au('car');pg.screenshot(path=f'/tmp/s_{w}_{int(t*100)}c.png');pg.evaluate("()=>__game.close()")
             pg.evaluate("()=>{const g=__game,l=g.s.auction.lots.find(l=>l.st=='open');if(l)g.open('bid',l.v.id)}");time.sleep(.2);au('bid');pg.evaluate("()=>{const g=__game;g.close();const c=g.s.cust[0];if(c)g.A.deal(c.id)}");time.sleep(.2);au('deal');pg.screenshot(path=f'/tmp/s_{w}_{int(t*100)}d.png')
             print(w,h,t,json.dumps(bad)[:1500]);pg.close()

@@ -157,6 +157,8 @@ export const TROPHIES = [
   ['look20', 'Sharp eye', 'Check over 20 cars', 'inspected', 20, 400], ['trade10', 'Horse trader', 'Complete 10 trade-ins', 'trades', 10, 1500], ['ord5', 'On a mission', 'Fill 5 customer orders', 'orders', 5, 900], ['ord40', 'They always call you', 'Fill 40 customer orders', 'orders', 40, 10000],
   ['show1', 'Best in show', 'Win a car show', 'showWins', 1, 1000], ['up5', 'Fixer upper', 'Buy 5 property upgrades', 'ups', 5, 1200], ['up20', 'Dream dealership', 'Buy 20 property upgrades', 'ups', 20, 40000], ['show10', 'Show legend', 'Win 10 car shows', 'showWins', 10, 15000],
   ['book10', 'Collector', 'Own 10 different models', 'models', 10, 1200], ['book30', 'Car encyclopedia', 'Own every model', 'models', 30, 60000], ['keep5', 'Private collection', 'Keep 5 cars in your own garage', 'kept', 5, 4000],
+  ['br1', 'Second location', 'Open a branch in another town', 'branches', 1, 8000], ['br5', 'Household name', 'Open all five branches', 'branches', 5, 250000], ['send20', 'Well connected', 'Send 20 cars to your branches', 'sent', 20, 20000],
+  ['town5', 'Climbing', 'Pass 5 dealers in town', 'town', 5, 3000], ['town11', 'Top of the town', 'Be number one in town', 'town', 11, 100000],
 ].map(([id, n, d, stat, q, cash]) => ({ id, n, d, stat, q, cash }));
 export const trophyValue = (s, t) => t.stat === 'models' ? Object.keys(s.book).length : t.stat === 'kept' ? Object.keys(s.garage).length : s.stats[t.stat] || 0;
 export const THEMES = { classic: 'Classic red', midnight: 'Midnight blue', mint: 'Mint diner', sunset: 'Sunset strip', gold: 'Gold label' };
@@ -275,7 +277,7 @@ function dawn(s, first) {
   s.orders = s.orders.filter(o => { if (s.day <= o.until) return true; say(s, 'info', `${o.n} found a car somewhere else`); return false; });
   while (s.orders.length < (s.tier < 2 ? 2 : 3)) s.orders.push(makeOrder(s));
   s.boost = s.boost && s.boost.day === s.day ? s.boost : null; s.news = newsFor(s);
-  if (!first && !s.story && s.stats.sold && rnd(s) < .5) { const left = STORIES.filter(x => !s.told.includes(x.id)), q = pick(s, left.length ? left : STORIES); if (!left.length) s.told = []; s.told.push(q.id); s.story = { id: q.id, d: s.day }; }
+  if (!first && !s.story && s.stats.sold && rnd(s) < .6) { const fit = STORIES.filter(x => (x.min || 1) <= s.tier && s.tier <= (x.max || 6)), left = fit.filter(x => !s.told.includes(x.id)), q = pick(s, left.length ? left : fit); if (!left.length) s.told = []; s.told.push(q.id); s.story = { id: q.id, d: s.day }; }
   if (s.day > s.showDay) { s.showDay += 7; s.show = null; } if (s.day === s.showDay) say(s, 'event', 'The weekly car show is today. Enter your best car!');
 }
 function newsFor(s) { if (s.event) return `${s.event.n}: ${s.event.d}`; const a = Object.entries(s.demand).sort((x, y) => y[1] - x[1]), h = a[0], l = a.at(-1), p = x => Math.round(Math.abs(x[1] - 1) * 100); if (Math.max(p(h), p(l)) < 1) return 'A calm market. Every kind of car sells at a normal price today.'; return h[1] - 1 >= 1 - l[1] ? `${CATS[h[0]]} are in demand, up ${p(h)}%` : `${CATS[l[0]]} are slow right now, down ${p(l)}%. Good time to buy.`; }
@@ -471,8 +473,15 @@ export function list(s, vid, price) {
   if (s.cust.some(c => c.vid === vid && c.st === 'deal')) return no('Finish the deal first.');
   if (!Number.isInteger(price) || price < $c(100) || price > MODELS[v.m].base * 3) return no('Set a sensible price.');
   if (v.st === 'inv') { v.st = 'listed'; v.listed ??= s.day; if (!s.stats.sold && !s.first) s.first = now(s) + 12; }
-  v.ask = price; for (const c of s.cust) if (c.vid === vid) c.offer = Math.min(c.offer, price); return ok();
+  if (v.ask !== price || v.priced == null) { v.hi = 0; v.priced = s.day; } v.ask = price; for (const c of s.cust) if (c.vid === vid) c.offer = Math.min(c.offer, price); return ok();
 }
+// What a friendly expert would say about slow cars. Uses only what the player can see.
+export const fairPrice = (s, v, k = 1.03) => Math.max($c(100), Math.round(estimate(s, v).mid * k / 5000) * 5000);
+export function slowCars(s) {
+  const out = []; for (const v of stock(s)) { if (v.st !== 'listed' || s.cust.some(c => c.vid === v.id)) continue; const mid = estimate(s, v).mid, days = s.day - (v.priced ?? v.listed ?? s.day);
+    let to = 0; if (v.ask > mid * 1.05 && (days >= 2 || (v.hi || 0) >= 2)) to = fairPrice(s, v, 1); else if (days >= 4) to = Math.round(Math.min(v.ask, mid) * .94 / 5000) * 5000; if (to >= $c(100) && to < v.ask) out.push({ v, to, days, hi: v.hi || 0 }); }
+  return out.sort((a, b) => b.days - a.days); }
+export const dryDays = s => { let n = 0; for (let i = s.reports.length - 1; i >= 0 && !s.reports[i].sold; i--) n++; return n; };
 export function unlist(s, vid) { const v = s.cars[vid]; if (!v || v.st !== 'listed') return no('Not listed.'); if (s.cust.some(c => c.vid === vid && c.st === 'deal')) return no('Finish the deal first.'); dropBuyers(s, vid, 'The car was pulled'); v.st = 'inv'; return ok(); }
 export function wholesalePrice(s, v) { return r50(Math.max($c(200), value(s, v) * .62)); }
 export function wholesale(s, vid) {
@@ -481,10 +490,36 @@ export function wholesale(s, vid) {
 }
 const dropBuyers = (s, vid, why) => { s.cust = s.cust.filter(c => { if (c.vid !== vid) return true; return false; }); };
 
+// ---------- branches in other towns ----------
+// Each branch earns a little every day and takes a few cars from your lot, best of all the kind its town loves.
+export const BRANCHES = {
+  lake: { n: 'Lakeside', d: 'Quiet streets, practical people', cats: ['economy', 'sedan'], tier: 3, cost: $c(60000) }, farm: { n: 'Harvest Valley', d: 'Big fields, bigger trucks', cats: ['truck', 'suv'], tier: 3, cost: $c(95000) },
+  city: { n: 'Midtown', d: 'Offices, suits and valet parking', cats: ['sedan', 'luxury'], tier: 4, cost: $c(260000) }, coast: { n: 'Palm Coast', d: 'Sunshine and loud engines', cats: ['sports', 'muscle'], tier: 4, cost: $c(420000) }, hills: { n: 'Vista Hills', d: 'Old money and older cars', cats: ['classic', 'exotic'], tier: 5, cost: $c(1400000) } };
+export const MANAGERS = { steady: { n: 'Steady', d: 'Reliable profit every day', lo: .85, hi: 1.05 }, bold: { n: 'Bold', d: 'Some great days, some empty ones', lo: 0, hi: 2.15 } };
+export const branchCost = (s, k) => { const l = s.branch?.[k]?.l || 0; return l >= 3 ? 0 : Math.round(BRANCHES[k].cost * [1, 1.2, 2][l]); };
+const branchBase = (s, k, l) => BRANCHES[k].cost * [0, 1, 2.2, 4.2][l] * .042 * BRANCHES[k].cats.reduce((a, c) => a + (s.demand[c] || 1) * (s.event?.cat?.[c] || 1), 0) / 2;
+export const branchDaily = (s, k, l = s.branch?.[k]?.l || 0) => Math.round(branchBase(s, k, l) / 100) * 100;
+export function openBranch(s, k, m = 'steady') { const B = BRANCHES[k], c = B && branchCost(s, k), b = s.branch?.[k]; if (!B || !MANAGERS[m]) return no('Not available.'); if (s.tier < B.tier) return no(`You need the ${TIERS[B.tier].n} first.`); if (!c) return no('This branch is as big as it gets.'); if (s.cash < c) return no(`You need ${usd(c)}.`);
+  post(s, 'property', -c, `${B.n} branch`); s.invested += c; s.branch ??= {}; if (b) b.l++; else { s.branch[k] = { l: 1, m, look: ri(s, 0, 9999), n: pick(s, FIRST), sent: 0, last: 0, total: 0 }; s.stats.branches = Object.keys(s.branch).length; } jot(s, 'build', b ? `Your ${B.n} branch got bigger.` : `You opened a branch in ${B.n}!`, -c); return ok({ l: s.branch[k].l }); }
+export function setManager(s, k, m) { if (!s.branch?.[k] || !MANAGERS[m]) return no('Not available.'); s.branch[k].m = m; return ok(); }
+export const branchFit = (k, v) => BRANCHES[k].cats.includes(cat(MODELS[v.m]));
+export const branchRoom = (s, k) => (s.branch?.[k]?.l || 0) - (s.branch?.[k]?.sent || 0);
+export const branchPrice = (s, k, v) => r50(value(s, v) * (branchFit(k, v) ? 1.01 + .02 * s.branch[k].l : .86));
+export function sendCar(s, k, vid) { const v = s.cars[vid], b = s.branch?.[k]; if (!b) return no('You have no branch there.'); if (!v || (v.st !== 'inv' && v.st !== 'listed')) return no('That car is busy right now.'); if (branchRoom(s, k) < 1) return no('They have all the cars they can sell today.'); if (s.cust.some(c => c.vid === vid && c.st === 'deal')) return no('Finish the deal first.');
+  const p = branchPrice(s, k, v), g = p - v.basis; dropBuyers(s, vid, 'The car moved to another branch'); post(s, 'sale', p, `${label(v)}, ${BRANCHES[k].n} branch`); s.stats.sold++; s.stats.sent = (s.stats.sent || 0) + 1; s.stats.gross += g; s.stats.best = Math.max(s.stats.best, g); s.today.gross = (s.today.gross || 0) + g; s.today.sold = (s.today.sold || 0) + 1; if (s.book[v.m]) s.book[v.m].sold++; delete s.cars[vid]; b.sent++; jot(s, 'sell', `${BRANCHES[k].n} sold your ${label(v)}.`, g); return ok({ price: p, gross: g }); }
+function branchDay(s) { for (const k in s.branch || {}) { const b = s.branch[k], M = MANAGERS[b.m] || MANAGERS.steady, p = Math.max(0, Math.round(branchBase(s, k, b.l) * rr(s, M.lo, M.hi) / 100) * 100); b.last = p; b.total += p; b.sent = 0; if (p) post(s, 'branch', p, `${BRANCHES[k].n} branch`); } }
+
+// ---------- town ranking ----------
+// Eleven other dealers sell at their own steady pace. You climb by selling more cars than they do.
+export const RIVALS = [['Tiny’s Trikes', 'Tiny', 3, .22, 'Technically, a trike is a vehicle.'], ['Gus and Son', 'Gus', 9, .3, 'The son is 54.'], ['Honest Hank’s', 'Hank', 16, .42, 'It is just a name.'], ['Bluebird Motors', 'Birdie', 28, .55, 'Every car gets a name and a song.'], ['Corner Lot Cars', 'Marisol', 46, .75, 'She copied your ads once.'], ['Rust and Shine', 'Dex', 72, .95, 'Mostly rust. Working on the shine.'],
+  ['Valley Auto', 'Joan', 108, 1.2, 'Has never lost a staring contest.'], ['Crown Point Cars', 'Reggie', 160, 1.5, 'Wears a tie on weekends.'], ['Sterling Group', 'Vivian', 235, 1.8, 'Answers calls with "Go."'], ['Maxwell Motors', 'Max', 330, 2.1, 'Owns a helicopter. Mentions it.'], ['Big Lou’s Megalot', 'Lou', 450, 2.4, 'You can see the sign from space.']].map(([n, p, from, rate, d], i) => ({ n, p, from, rate, d, i }));
+export function town(s) { const a = RIVALS.map(x => ({ ...x, sold: Math.floor(x.from + x.rate * (s.day - 1)) })); a.push({ n: s.biz, p: s.name, you: true, sold: s.stats.sold }); a.sort((x, y) => y.sold - x.sold || (x.you ? -1 : 1)); return { list: a, rank: a.findIndex(x => x.you) + 1, of: a.length }; }
+function townDay(s) { const { rank, list, of } = town(s); if (s.place == null) { s.place = rank; s.stats.town = of - rank; return; } if (rank >= s.place) return; const beat = list[rank], cash = $c(120 * scale(s) * (s.place - rank)); s.place = rank; s.stats.town = of - rank; post(s, 'goal', cash, 'Town ranking'); jot(s, 'star', `You passed ${beat.n} and are now number ${rank} in town.`, cash); say(s, 'rankup', `You are now number ${rank} in town!`, { rank, beat, cash }); }
+
 // ---------- customers ----------
 export function leadsPerDay(s) {
   const on = stock(s).filter(v => v.st === 'listed'); if (!on.length) return 0;
-  const comp = on.reduce((t, v) => t + clamp(1 - 1.5 * (v.ask / value(s, v, 'buyer') - 1), .15, 1.5), 0) / on.length;
+  const comp = on.reduce((t, v) => t + clamp(1 - 1.5 * (v.ask / value(s, v, 'buyer') - 1), .35, 1.5), 0) / on.length;
   return TIERS[s.tier].traffic * (.7 + .006 * s.rep) * (s.ad ? ADS[s.ad.k].x : 1) * (1 + .3 * eff(s, 'mkt')) * (s.event?.leads || 1) * (s.staff.some(e => e.r === 'photo') ? 1.1 : 1) * (1 + up(s, 'sign') + up(s, 'light') + up(s, 'board')) * (s.boost?.day === s.day ? s.boost.x : 1)
     * Math.min(1.15, .55 + .15 * on.length) * comp;
 }
@@ -496,7 +531,7 @@ function arrive(s, sure) {
   if (sure) { c.will = 1.06; c.bud = 1.2; c.open = .88; c.pat = 95; }
   price(s, c, v);
   s.seenLook.n++;
-  if (c.max < v.ask * .74 && !sure) { s.seenLook.high++; return; } // sticker shock: looks and leaves
+  if (c.max < v.ask * .8 && !sure) { s.seenLook.high++; v.hi = (v.hi || 0) + 1; if (c.max < v.ask * .74 && rnd(s) < .5) return; } // sticker shock: half leave, half try a low offer
   if (s.tier >= 2 && rnd(s) < .32) {
     const cheap = Object.entries(CLASSES).filter(([k, x]) => MODELS[v.m].base >= $c(30000) ? x.tier <= Math.min(3, s.tier) : k === 'econ').map(([k]) => k);
     const t = makeVehicle(s, { cls: pick(s, cheap) }); t.src = 'Trade-in'; const tv = value(s, t, 'buyer');
@@ -611,7 +646,7 @@ function staffTick(s, T, o) {
         for (const p in PARTS) v.seen[p] = true; v.defects.forEach(d => d.found = true);
         const k = known(v)[0] ? 'd:' + known(v)[0].n : ['eng', 'trans', 'tire', 'ext', 'int'].find(p => { if (v.c[p] >= 75) return; const q = jobQuote(s, v, p); return q.ok && q.gain > q.cost * 1.1; });
         if (k && prep(s, v.id, [k], e.id).ok) { e.busy = v.job.until; break; } }
-    } else if (e.r === 'smgr') for (const v of stock(s)) if (v.st === 'inv' && !v.hold && ready(s, v)) list(s, v.id, r50(value(s, v, 'you') * s.policy.markup / 100));
+    } else if (e.r === 'smgr') for (const v of stock(s)) if (v.st === 'inv' && !v.hold && ready(s, v)) list(s, v.id, r50(value(s, v, 'you') * s.policy.markup / 100)); else if (v.st === 'listed' && s.day - (v.priced ?? s.day) >= 3) { const x = slowCars(s).find(x => x.v === v); if (x && x.to >= v.basis) list(s, v.id, x.to); }
   }
 }
 function ready(s, v) { if (s.staff.some(e => e.r === 'detail') && !v.cleaned) return false; if (!s.staff.some(e => e.r === 'mech')) return true; return !known(v).length && !['eng', 'trans', 'tire', 'ext', 'int'].some(p => { if (v.c[p] >= 75) return false; const q = jobQuote(s, v, p); return q.ok && q.gain > q.cost * 1.1 && s.cash > q.cost; }); }
@@ -623,11 +658,11 @@ function endDay(s, o) {
   const pay = payroll(s); if (pay && s.cash >= pay) post(s, 'payroll', -pay, 'Daily wages');
   else if (pay) { const part = s.staff.filter(e => { const w = ROLES[e.r].wage; if (s.cash >= w) { post(s, 'payroll', -w, 'Daily wages'); return true; } return false; }); say(s, 'bad', `You could not pay everyone. ${s.staff.length - part.length} staff left.`); s.staff = part; }
   if (s.up.service && s.tier >= 3) post(s, 'service', $c(up(s, 'service')), 'Service center');
-  for (const c of s.cust.slice()) if (c.st === 'wait' && c.until <= s.day) leave(s, c, 'They bought elsewhere');
+  branchDay(s); for (const c of s.cust.slice()) if (c.st === 'wait' && c.until <= s.day) leave(s, c, 'They bought elsewhere');
   const d = s.today, spent = -((d.overhead || 0) + (d.payroll || 0) + (d.ads || 0) + (d.refund || 0) + (d.inspect || 0) + Math.min(0, d.life || 0));
-  const rep = { d: s.day, sold: d.sold || 0, gross: d.gross || 0, svc: (d.service || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0), spent, net: (d.gross || 0) + (d.service || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0) - spent, cash: s.cash, worth: worth(s), looks: s.seenLook.n, high: s.seenLook.high };
+  const rep = { d: s.day, sold: d.sold || 0, gross: d.gross || 0, svc: (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0), spent, net: (d.gross || 0) + (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0) - spent, cash: s.cash, worth: worth(s), looks: s.seenLook.n, high: s.seenLook.high };
   s.reports.push(rep); if (s.reports.length > 60) s.reports.shift();
-  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; dawn(s);
+  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; townDay(s); dawn(s);
   if (!o.offline) { say(s, 'day', '', { rep });
     if (!s.paused && s.staff.some(e => e.r === 'buyer') && space(s) > 0) { const v = makeVehicle(s, {}), p = r50(value(s, v) * rr(s, .74, .85)), t = tow(v); if (p <= s.policy.spend && s.cash >= p + t + payroll(s) + overhead(s)) { post(s, 'purchase', -p, label(v)); addCost(s, v, 'Purchase price', p); post(s, 'tow', -t, label(v)); addCost(s, v, 'Towing', t); v.src = 'Your buyer'; own(s, v, 'transit'); v.until = now(s) + 15; jot(s, 'buy', `Your buyer brought in a ${label(v)}.`, -(p + t)); say(s, 'info', `Your buyer picked up a ${label(v)} for ${usd(p)}`); } } }
 }
