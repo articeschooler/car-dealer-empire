@@ -21,7 +21,7 @@ plugins {
 }
 
 def twaManifest = [
-    applicationId: 'com.articeschooler.cardealerempire',
+    applicationId: 'com.cardealerempire.game',
     hostName: 'car-dealer-empire.articeschooler.workers.dev', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'Car Dealer Empire', // The application name.
@@ -52,9 +52,9 @@ def twaManifest = [
 
 android {
     compileSdkVersion 36
-    namespace "com.articeschooler.cardealerempire"
+    namespace "com.cardealerempire.game"
     defaultConfig {
-        applicationId "com.articeschooler.cardealerempire"
+        applicationId "com.cardealerempire.game"
         minSdkVersion 24
         targetSdkVersion 36
         versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1") // Google Play needs a higher number for every upload

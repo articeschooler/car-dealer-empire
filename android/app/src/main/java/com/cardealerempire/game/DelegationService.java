@@ -1,4 +1,4 @@
-package com.articeschooler.cardealerempire;
+package com.cardealerempire.game;
 
 
 
