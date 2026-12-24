@@ -9,7 +9,7 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 | Tab | What it does |
 | --- | --- |
 | Home | 3D dealership, next objective, offers, cars, profit today, market news, story choices, journal, Next day |
-| Auction | Live lots with a maximum bid, fixed-price cars, factory-new cars later |
+| Auction | Live lots with a maximum bid, fixed-price cars, brand-new cars from the Franchise Store up |
 | Inventory | Your cars; each opens a sheet with Prepare, Price, Style and More |
 | Deals | Offers inbox and customers looking for a certain car |
 | Business | Property, upgrades, staff, ads, market, money, goals, trophies, gift, show, garage, collection, skills, shop |
@@ -33,3 +33,12 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Everything can be tried on the player's own lot before getting it.
 - Most groups include something earned by playing: balloons (10 sales), stray cat (25), golden autumn (50), checker truck (3 orders), side stripe (25 jobs).
 - Items live in `js/store.js`, the 3D models in `js/decor.js`, sale celebrations in `js/party.js`.
+
+## Franchise Store
+
+- Property level 5, between the Regional Showroom and the Luxury Showroom: $650,000, 190 sales, 65 reputation. Saves from before it existed keep the building they had.
+- Sign with a car maker (`BRANDS` in `js/engine.js`), then order its new cars at invoice, 92% of the factory sticker. One brand here, two at Luxury, three at the Campus.
+- A month is 28 days. Each brand sets a target. The model of the month counts double. Hitting it pays a share of every sticker sold and adds a star; 80% pays half; missing lowers the next target. Three misses in a row end the contract, never the store.
+- New-car shoppers open lower and their limit moves during the talk. Test drive is a gamble, showing the invoice is the steady choice.
+- Wholesale and branches do not count toward a target.
+- Extras after a deal (warranty, paint protection, mats) work from the Independent Dealer up: one try, better odds with a happy buyer.

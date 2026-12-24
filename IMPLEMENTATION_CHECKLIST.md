@@ -7,7 +7,8 @@
 | Rules, money ledger, saves, old save upgrades, backup save | Built, tested |
 | Guided first car and first sale | Built, tested |
 | Auctions with maximum bid, fixed price | Built, tested |
-| Factory-new cars | Built, rules tested |
+| Franchise Store: brands, new cars at invoice, 28-day targets, standing orders | Built, tested; not tried on a real phone |
+| New-car haggling (swings, test drive, invoice) and extras after a deal | Built, tested |
 | Preparation, pricing, honest disclosure | Built, tested |
 | Offers inbox, haggling, trade-ins, customer orders | Built, tested |
 | Six properties and 33 upgrades shown in 3D | Built, tested |
