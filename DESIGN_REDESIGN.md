@@ -42,3 +42,11 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - New-car shoppers open lower and their limit moves during the talk. Test drive is a gamble, showing the invoice is the steady choice.
 - Wholesale and branches do not count toward a target.
 - Extras after a deal (warranty, paint protection, mats) work from the Independent Dealer up: one try, better odds with a happy buyer.
+
+## Mystery cars, challenges, sale days, streaks
+
+- Mystery car: one a day after two sales, bought with game cash only. Shape plus three clues that are always true. The odds are shown on the page (about 6 in 10 worth more than they cost); `tests/engine.test.mjs` checks them.
+- Dealer challenge: a rival dares the player to a five-day contest (cars, profit, or trucks and SUVs). Their pace follows the player's last seven days. Free to enter, or bet game cash.
+- Sale day: once every seven days from the Roadside Lot up. A cookout, bounce house or band brings a crowd for one full day and stands on the lot.
+- Hot streak: deals closed by hand at a profit. At 3, 5 and 8 in a row offers rise 1, 2 and 3%; every fifth pays a bonus. A walkout or a loss ends it, and it drops 40% each night.
+- Test tools: $100,000 and the property unlock show only while `TEST` is true in `js/store.js`. `buy()` refuses the cash when it is false.

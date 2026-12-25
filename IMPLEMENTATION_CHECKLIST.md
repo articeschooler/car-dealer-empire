@@ -9,6 +9,8 @@
 | Auctions with maximum bid, fixed price | Built, tested |
 | Franchise Store: brands, new cars at invoice, 28-day targets, standing orders | Built, tested; not tried on a real phone |
 | New-car haggling (swings, test drive, invoice) and extras after a deal | Built, tested |
+| Mystery cars, dealer challenges, sale days, hot streaks | Built, tested; not tried on a real phone |
+| Test tools: $100,000 and property unlock | Built, tested; must be gone before launch (set `TEST` to false) |
 | Preparation, pricing, honest disclosure | Built, tested |
 | Offers inbox, haggling, trade-ins, customer orders | Built, tested |
 | Six properties and 33 upgrades shown in 3D | Built, tested |

@@ -13,6 +13,7 @@ export const CATALOG = {
   closet: { n: 'Big Night Closet', price: 2.99, d: 'A tuxedo, a gold blazer and an aloha shirt.', own: ['tux', 'gold', 'aloha'] },
   themes: { n: 'Showroom Colors', price: 2.99, d: 'Mint diner, Sunset strip and Gold label for your signs, flags and roofs.', own: ['mint-theme', 'sunset-theme', 'gold-theme'] },
   club: { n: 'The Whole Lot', price: 14.99, d: 'Everything in the shop, plus a gold Founder badge on your profile.', own: [] },
+  test: { n: 'Test cash', price: 0, d: '$100,000, as often as you like. Only here while the game is being tested.', own: [], cash: 100000, test: 1 }, // never sold: buy() refuses it when TEST is false
   cash: { n: 'Cash Boost', price: 0.99, d: '$3,000 for your business. One a day, so it helps without taking over.', own: [], cash: 3000 },
 };
 CATALOG.club.own = ['club', ...new Set(Object.values(CATALOG).flatMap(c => c.own))];
@@ -41,7 +42,7 @@ export const earned = s => Object.entries(ITEMS).flatMap(([g, L]) => Object.keys
 let busy = false;
 async function pay(id) { if (TEST) return { ok: true, receipt: 'test-' + id + '-' + Date.now().toString(36) }; return { ok: false, error: 'The shop is not open yet.' }; }
 export async function buy(id) {
-  if (!CATALOG[id]) return { ok: false, error: 'Unknown item.' }; if (busy) return { ok: false, error: 'One moment, still working on the last one.' }; if (!CATALOG[id].cash && bought(id)) return { ok: false, error: 'You already own this.' };
+  if (!CATALOG[id] || CATALOG[id].test && !TEST) return { ok: false, error: 'Unknown item.' }; if (busy) return { ok: false, error: 'One moment, still working on the last one.' }; if (!CATALOG[id].cash && bought(id)) return { ok: false, error: 'You already own this.' };
   busy = true; try { const r = await pay(id); if (r.ok && !CATALOG[id].cash) { read()[id] = r.receipt; write(); } return r; } catch { return { ok: false, error: 'That did not go through. Nothing was charged.' }; } finally { busy = false; }
 }
 export const restore = () => Object.keys(read()).filter(k => CATALOG[k]).length;
