@@ -30,7 +30,7 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 
 ## Shop rules
 
-- The shop sells looks. The only thing that touches money is the Cash Boost, $3,000, one a day.
+- The shop sells looks and Dealer Insight ($2.99, bought once): smart sorting of the auction (best profit, best return, in demand) and the inventory (profit, days, offers). It reorders lists and changes no prices or odds. Basic filters and each lot's "Good up to" price stay free. The only thing that touches money is the Cash Boost, $3,000, one a day.
 - No random boxes, countdowns, energy or paid speed-ups. A pack is bought once and kept.
 - Everything can be tried on the player's own lot before getting it.
 - Most groups include something earned by playing: balloons (10 sales), stray cat (25), golden autumn (50), checker truck (3 orders), side stripe (25 jobs).

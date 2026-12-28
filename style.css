@@ -115,3 +115,4 @@ html:not(.dark) #app [data-land=winter]{background-color:#cfe2f5;background-imag
 @media(max-width:345px){.cash b{font-size:22px}.day{min-width:54px}}
 
 .risk{display:grid;gap:6px}.risk .b{justify-self:start}.read.lowrep{background:var(--rbg);color:var(--rfg);border-radius:14px;padding:8px 13px}
+.chips button svg{width:15px;height:15px;margin:-3px 5px -2px 0;vertical-align:baseline;opacity:.75}.money.blue{background:var(--tint);color:var(--blue)}

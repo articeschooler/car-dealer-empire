@@ -1,4 +1,4 @@
-// The shop sells looks, plus one small Cash Boost a day. Nothing in it changes prices, luck, speed or buyers.
+// The shop sells looks, one small Cash Boost a day, and Dealer Insight, which only sorts lists. Nothing in it changes prices, luck, speed or buyers.
 // House rules: no random boxes, no timers, no power. Every group has something earned by playing, and every item can be tried on first.
 // While TEST is true every item is free and no payment system is connected at all.
 // To sell for real later: set TEST to false and make pay() call the App Store / Google Play plugin.
@@ -12,6 +12,7 @@ export const CATALOG = {
   paint: { n: 'Custom Paint Shop', price: 3.99, d: 'Metallic, pearl and matte paint, 8 special colors, racing stripes and two-tone.', own: ['paint', 'wrap:stripe', 'wrap:two'] },
   closet: { n: 'Big Night Closet', price: 2.99, d: 'A tuxedo, a gold blazer and an aloha shirt.', own: ['tux', 'gold', 'aloha'] },
   themes: { n: 'Showroom Colors', price: 2.99, d: 'Mint diner, Sunset strip and Gold label for your signs, flags and roofs.', own: ['mint-theme', 'sunset-theme', 'gold-theme'] },
+  pro: { n: 'Dealer Insight', price: 2.99, d: 'Sort any list by profit, demand and more.', own: ['pro'] },
   club: { n: 'The Whole Lot', price: 14.99, d: 'Everything in the shop, plus a gold Founder badge on your profile.', own: [] },
   test: { n: 'Test cash', price: 0, d: '$100,000, as often as you like. Only here while the game is being tested.', own: [], cash: 100000, test: 1 }, // never sold: buy() refuses it when TEST is false
   cash: { n: 'Cash Boost', price: 0.99, d: '$3,000 for your business. One a day, so it helps without taking over.', own: [], cash: 3000 },
