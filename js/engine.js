@@ -80,7 +80,7 @@ export const TIERS = [null,
   { n: 'Empire Campus',        price: $c(5000000), cap: 150, sales: 700, rep: 90, reserve: $c(600000), traffic: 46, over: $c(10000), slots: 24, npc: 26 },
 ];
 export const ROLES = {
-  sales:   { n: 'Salesperson', wage: $c(100), d: 'Closes deals you do not take, down to your price floor. Earns 5% of profit. Unlocks offline sales.' },
+  sales:   { n: 'Salesperson', wage: $c(100), d: 'Closes deals you do not take, down to your price floor. Earns 5% of profit. Sells while you are away, never at a loss.' },
   detail:  { n: 'Detailer', wage: $c(80), d: 'Cleans every car you bring in.' },
   mech:    { n: 'Mechanic', wage: $c(150), d: 'Repairs unlisted cars at parts cost. Earns service income from the Independent Dealer up.' },
   photo:   { n: 'Photographer', wage: $c(75), d: 'Better listing photos bring 10% more buyers.' },
@@ -185,7 +185,8 @@ function jot(s, k, x, n) { s.log.push({ d: s.day, k, x, ...(n != null ? { n } : 
 const ok = d => ({ ok: true, ...d }), no = error => ({ ok: false, error });
 
 // ---------- money ----------
-function post(s, kind, amt, note) {
+let away = null; // what each kind of money added up to while the player was gone
+function post(s, kind, amt, note) { if (away) away[kind] = (away[kind] || 0) + amt;
   if (!Number.isInteger(amt)) throw Error('ledger amount must be whole cents');
   if (s.cash + amt < 0) throw Error('cash cannot go below zero');
   s.cash += amt; s.sum += amt;
@@ -501,7 +502,8 @@ export function keepStock(s, k, n) { if (!s.fr?.[k] || !Number.isInteger(n) || n
 function restock(s) { for (const k of signed(s)) { const f = s.fr[k], M = BRANDS[k].models; let n = Math.min(4, f.keep - newStock(s, k)), got = 0; while (n-- > 0 && space(s) > 0) { const m = M.map(m => [stock(s).filter(v => v.nw && v.m === m).length - (m === f.hot ? 1 : 0), m]).sort((a, b) => a[0] - b[0]).map(x => x[1]).find(m => s.cash >= invoice(m) + (payroll(s) + overhead(s)) * 3); if (!m || !orderNew(s, m, { list: true }).ok) break; got++; } if (got) say(s, 'info', `Standing order: ${got} new ${BRANDS[k].n} ${got > 1 ? 'cars are' : 'car is'} on the way`); } }
 // The week closes. Bronze pays and keeps the contract, Silver and Gold pay more and add a star. A miss costs a star; three in a row end the contract.
 // The next goal follows you: up after a good week, down a little after a miss.
-function weekDay(s) { for (const k of signed(s)) { const f = s.fr[k], B = BRANDS[k]; if (s.day < f.until) continue; const l = levelOf(f), r = { k, m: f.m, sold: f.sold, need: f.need, l, star0: f.star, bonus: weekBonus(s, k, l) };
+function weekDay(s, o = {}) { for (const k of signed(s)) { const f = s.fr[k], B = BRANDS[k]; if (s.day < f.until) continue; const l = levelOf(f); if (o.offline && !l) { f.until = s.day + 2; f.from = f.until - TERM; continue; } // nobody misses a week in their sleep: it waits, with two days left
+    const r = { k, m: f.m, sold: f.sold, need: f.need, l, star0: f.star, bonus: weekBonus(s, k, l) };
     if (r.bonus) post(s, 'goal', r.bonus, `${B.n} ${LEVELS[l - 1].n} bonus`); f.total += r.bonus;
     if (l) { f.miss = 0; s.stats.months = (s.stats.months || 0) + 1; if (l > 1) { f.star = Math.min(5, f.star + 1); s.rep = clamp(s.rep + l - 1, 0, 100); } if (l > 2) s.stats.golds = (s.stats.golds || 0) + 1; f.need = l > 2 ? Math.max(f.need + 2, Math.min(Math.round(f.need * 2), Math.round(f.sold / 1.8))) : l > 1 ? f.need + Math.max(1, Math.round(f.need * .05)) : Math.max(Math.min(f.need, B.need), Math.round(f.need * .95)); }
     else { f.miss++; f.star = Math.max(1, f.star - 1); f.need = Math.max(Math.ceil(B.need * .7), Math.round(f.need * .9)); }
@@ -803,7 +805,7 @@ function staffTick(s, T, o) {
       const c = s.cust.find(c => c.st === 'wait' && (o.offline || T - c.since >= 150) && !s.cust.some(x => x.vid === c.vid && x.st === 'deal')); if (!c) continue;
       const v = s.cars[c.vid], floor = Math.max(Math.round(value(s, v, 'you') * s.policy.floor / 100), 0); e.busy = T + 45; c.noTrade = true;
       const p = Math.min(v.ask, r50(c.offer + (c.max - c.offer) * Math.min(.95, .4 + e.sk * .045 + gm)));
-      if (p >= floor && p <= c.max) { const r = close(s, c.id, p, 0, e); if (r.ok) say(s, 'staffsale', `${e.n} sold the ${label(r.v)} for ${usd(p)} (${usd(r.gross)} profit)`); } else leave(s, c, `${e.n} could not reach your price floor`);
+      if (p >= floor && p <= c.max && !(o.offline && (p - v.basis) * .95 < openDefects(v).reduce((a, d) => a + (d.found && !v.disclose ? d.cost : 0), 0))) { const r = close(s, c.id, p, 0, e); if (r.ok) say(s, 'staffsale', `${e.n} sold the ${label(r.v)} for ${usd(p)} (${usd(r.gross)} profit)`); } else leave(s, c, `${e.n} could not reach your price floor`);
     } else if (e.r === 'detail') { const v = stock(s).find(v => v.st === 'inv' && !v.cleaned && !v.hold); if (v && prep(s, v.id, ['clean'], e.id).ok) e.busy = T + 30; }
     else if (e.r === 'mech') {
       for (const v of stock(s)) { if (v.st !== 'inv' || v.hold) continue;
@@ -821,15 +823,15 @@ function endDay(s, o) {
   const hard = struggling(s);
   const mechs = s.staff.filter(e => e.r === 'mech').length;
   if (s.tier >= 3 && mechs) post(s, 'service', Math.round($c(190) * mechs * (.5 + s.rep / 100) * (1 + s.tier * .15)), 'Service department');
-  const rent = hard ? 0 : Math.min(s.cash, overhead(s)); if (rent) post(s, 'overhead', -rent, 'Rent and utilities');
-  const pay = hard ? 0 : payroll(s); if (pay && s.cash >= pay) post(s, 'payroll', -pay, 'Daily wages');
+  const room = o.offline ? Math.max(0, earnedAway(s, o)) : Infinity, rent = hard ? 0 : Math.min(s.cash, overhead(s), room); if (rent) post(s, 'overhead', -rent, 'Rent and utilities');
+  const due = hard ? 0 : payroll(s), pay = Math.min(due, room - rent, o.offline ? s.cash : Infinity); if (o.offline && !hard) o.free = (o.free || 0) + overhead(s) + due - rent - pay; if (pay && s.cash >= pay) post(s, 'payroll', -pay, 'Daily wages');
   else if (pay) { const part = s.staff.filter(e => { const w = ROLES[e.r].wage; if (s.cash >= w) { post(s, 'payroll', -w, 'Daily wages'); return true; } return false; }); say(s, 'bad', `You could not pay everyone. ${s.staff.length - part.length} staff left.`); s.staff = part; }
   if (s.up.service && s.tier >= 3) post(s, 'service', $c(up(s, 'service')), 'Service center');
   s.extra = null; branchDay(s); for (const c of s.cust.slice()) if (c.st === 'wait' && c.until <= s.day) leave(s, c, 'They bought elsewhere');
   const d = s.today, spent = -((d.overhead || 0) + (d.payroll || 0) + (d.ads || 0) + (d.refund || 0) + (d.inspect || 0) + Math.min(0, d.life || 0));
   const rep = { d: s.day, sold: d.sold || 0, gross: d.gross || 0, svc: (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0), spent, net: (d.gross || 0) + (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0) - spent, cash: s.cash, worth: worth(s), looks: s.seenLook.n, high: s.seenLook.high };
   s.reports.push(rep); if (s.reports.length > 60) s.reports.shift();
-  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; s.hot = Math.floor((s.hot || 0) * .6); townDay(s); weekDay(s); chDay(s); dawn(s); cover(s); restDay(s); if (!o.offline) returning(s);
+  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; s.hot = Math.floor((s.hot || 0) * .6); townDay(s); weekDay(s, o); if (!o.offline) chDay(s); else if (s.ch) s.ch.until++; dawn(s); cover(s); restDay(s); if (!o.offline) returning(s);
   restock(s);
   if (!o.offline) { say(s, 'day', '', { rep });
     if (!s.paused && s.staff.some(e => e.r === 'buyer') && space(s) > 0) { const v = makeVehicle(s, {}), p = r50(value(s, v) * rr(s, .74, .85)), t = tow(v); if (p <= s.policy.spend && s.cash >= p + t + payroll(s) + overhead(s)) { post(s, 'purchase', -p, label(v)); addCost(s, v, 'Purchase price', p); post(s, 'tow', -t, label(v)); addCost(s, v, 'Towing', t); v.src = 'Your buyer'; own(s, v, 'transit'); v.until = now(s) + 15; jot(s, 'buy', `Your buyer brought in a ${label(v)}.`, -(p + t)); say(s, 'info', `Your buyer picked up a ${label(v)} for ${usd(p)}`); } } }
@@ -838,13 +840,18 @@ function endDay(s, o) {
 export function nextDayInfo(s) { const cost = struggling(s) ? 0 : overhead(s) + payroll(s); return { cost, low: cost > 0 && s.cash < cost * 1.5, going: s.cust.filter(c => c.until <= s.day).length, deal: s.cust.some(c => c.st === 'deal') }; }
 export function nextDay(s) { if (nextDayInfo(s).deal) return no('Finish or set aside your negotiation first.'); s.acc = 0; const d = s.day; while (s.day === d) tick(s, {}); tick(s, {}); return ok({ rep: s.reports.at(-1) }); }
 // Time away: 1 real hour = 1 business day, up to 8. Needs a salesperson and listed cars.
+// Going away never loses money: rent and wages come out of what the team earns while you are gone, cars never sell below cost,
+// a franchise week cannot be missed, and a rival's challenge waits for you.
+const earnedAway = (s, o) => s.stats.gross - o.gross + Object.entries(away || {}).reduce((t, [k, a]) => t + (['sale', 'trade', 'purchase', 'tow', 'repair', 'detail', 'fee'].includes(k) ? 0 : a), 0);
 export function offline(s, utc) {
   const h = clamp((utc - s.utc) / 36e5, 0, 8); s.utc = utc;
   if (h < .1 || s.paused || !s.staff.some(e => e.r === 'sales')) return null;
-  const a = { cash: s.cash, sold: s.stats.sold, gross: s.stats.gross }, keep = s.ev.slice(); let steps = Math.floor(h * DAY / STEP), done = 0; s.acc = 0;
-  for (; done < steps; done++) { if (s.t + STEP >= DAY && s.cash < payroll(s) + overhead(s)) break; tick(s, { offline: true }); }
-  s.ev = keep;
-  const r = { days: done * STEP / DAY, sold: s.stats.sold - a.sold, gross: s.stats.gross - a.gross, cash: s.cash - a.cash, left: stock(s).length, short: done < steps, id: utc }; r.costs = r.gross - r.cash; return r;
+  const held = () => stock(s).reduce((t, v) => t + v.basis, 0), a = { cash: s.cash, held: held(), sold: s.stats.sold, gross: s.stats.gross, you: s.ch?.you }, keep = s.ev.slice(), steps = Math.floor(h * DAY / STEP), o = { offline: true, gross: a.gross, free: 0 }; s.acc = 0; away = {};
+  try { for (let i = 0; i < steps; i++) tick(s, o);
+    const m = away, sum = (...k) => k.reduce((t, x) => t + (m[x] || 0), 0), made = earnedAway(s, o), gross = s.stats.gross - a.gross, costs = -sum('overhead', 'payroll');
+    if (s.ch?.st === 'on') s.ch.you = a.you; s.ev = keep;
+    return { days: steps * STEP / DAY, sold: s.stats.sold - a.sold, gross, costs, other: made - gross + costs, made, stock: held() - a.held, free: o.free, cash: s.cash - a.cash, left: stock(s).length, idle: stock(s).filter(v => v.st === 'inv').length, id: utc };
+  } finally { away = null; }
 }
 
 // ---------- integrity and saving ----------
