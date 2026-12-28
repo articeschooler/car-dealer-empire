@@ -18,7 +18,9 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - **Web version kept.** The design file mentions Unity. This stays a web app for testing, as agreed, and can be wrapped for phones later.
 - **Time.** A business day is 5 minutes, or tap Next day. The clock stops in negotiations, bidding and decisions.
 - **Offers wait.** They are inbox cards that last for days. Closing a negotiation keeps it where it was.
-- **Mistakes are survivable.** Selling a car with a problem nobody knew about earns no reputation, but loses none. Hiding a known problem costs money and reputation.
+- **Selling a bad car hurts.** Nearly half of all used cars hide a problem. Selling one, unchecked or hidden on purpose, costs 25 reputation and the repair. A known problem that the buyer is told about only lowers the price. A mechanic check costs $150; mechanics on staff check every car for free, and salespeople refuse unchecked cars.
+- **Checking pays at the auction.** Rivals bid as if a car were clean. If a check finds a problem, they lower their limits by what it is worth plus 15%; private sellers come down too.
+- **Reputation counts at the table.** From worst to best it moves a buyer's limit by about 8%, and changes their patience, how fast they give in, and the odds on a final price. A brand-new dealer is unknown, not disliked.
 - **Shop.** Looks, plus one repeatable $3,000 Cash Boost (added on request, replacing the original "looks only" rule). No better odds or speed. Everything is free while `TEST` is true in `js/store.js`, and no payment system is connected.
 
 ## Migration from the open-world version
@@ -39,7 +41,7 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Property level 5, between the Regional Showroom and the Luxury Showroom: $650,000, 190 sales, 65 reputation. Saves from before it existed keep the building they had.
 - Sign with a car maker (`BRANDS` in `js/engine.js`), then order its new cars at invoice, 92% of the factory sticker. One brand here, two at Luxury, three at the Campus.
 - Time away: one real hour is one business day, up to eight, if there is a salesperson. It can never lose money: rent and wages are only charged up to what the team earns while away, cars never sell below cost, a franchise week without Bronze waits with two days left, and a dealer challenge is on hold. Standing orders still buy stock.
-- Goals run for a week (seven days). Each brand sets a Bronze goal; Silver is 1.5 times that and Gold twice. The model of the week counts double. The three levels pay 1%, 2.2% and 4.5% of every sticker sold, times up to 1.4 for stars. Silver and Gold add a star. The next goal follows the player: a big jump after Gold, a small one after Silver, easing after Bronze or a miss. Missing Bronze three weeks in a row ends the contract, never the store.
+- Goals run for a week (seven days). Each brand sets a Bronze goal; Silver is 1.6 times that and Gold 2.3 times. The model of the week counts double. The three levels pay 1%, 2.5% and 6% of every sticker sold, times up to 1.4 for stars. Silver and Gold add a star. The next goal follows the player: after Gold or Silver it is set so that matching last week earns about Silver; it holds after Bronze and eases a little after a miss. Missing Bronze three weeks in a row ends the contract, never the store.
 - New-car shoppers open lower and their limit moves during the talk. Test drive is a gamble, showing the invoice is the steady choice.
 - Wholesale and branches do not count toward a target.
 - Extras after a deal (warranty, paint protection, mats) work from the Independent Dealer up: one try, better odds with a happy buyer.

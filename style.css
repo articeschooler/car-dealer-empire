@@ -113,3 +113,5 @@ html:not(.dark) #app [data-land=winter]{background-color:#cfe2f5;background-imag
 @media(max-width:350px){.vc{grid-template-columns:84px minmax(0,1fr) auto;gap:4px 9px}.vc .mut.sm{font-size:13px;overflow-wrap:anywhere}.tiles{gap:7px}.tile b{font-size:14px}}
 @media(max-height:480px) and (orientation:landscape){#sheet.tall:has(.lotst){display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto auto minmax(0,1fr) auto;max-width:none}#sheet.tall .lotst{grid-row:1/5;grid-column:1;height:auto}#sheet.tall:has(.lotst)>:not(.lotst,.onnow){grid-column:2}}
 @media(max-width:345px){.cash b{font-size:22px}.day{min-width:54px}}
+
+.risk{display:grid;gap:6px}.risk .b{justify-self:start}.read.lowrep{background:var(--rbg);color:var(--rfg);border-radius:14px;padding:8px 13px}
