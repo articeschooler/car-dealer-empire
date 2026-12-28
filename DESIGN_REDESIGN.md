@@ -38,7 +38,7 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 
 - Property level 5, between the Regional Showroom and the Luxury Showroom: $650,000, 190 sales, 65 reputation. Saves from before it existed keep the building they had.
 - Sign with a car maker (`BRANDS` in `js/engine.js`), then order its new cars at invoice, 92% of the factory sticker. One brand here, two at Luxury, three at the Campus.
-- A month is 28 days. Each brand sets a target. The model of the month counts double. Hitting it pays a share of every sticker sold and adds a star; 80% pays half; missing lowers the next target. Three misses in a row end the contract, never the store.
+- Goals run for a week (seven days). Each brand sets a Bronze goal; Silver is 1.5 times that and Gold twice. The model of the week counts double. The three levels pay 1%, 2.2% and 4.5% of every sticker sold, times up to 1.4 for stars. Silver and Gold add a star. The next goal follows the player: a big jump after Gold, a small one after Silver, easing after Bronze or a miss. Missing Bronze three weeks in a row ends the contract, never the store.
 - New-car shoppers open lower and their limit moves during the talk. Test drive is a gamble, showing the invoice is the steady choice.
 - Wholesale and branches do not count toward a target.
 - Extras after a deal (warranty, paint protection, mats) work from the Independent Dealer up: one try, better odds with a happy buyer.

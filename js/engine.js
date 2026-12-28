@@ -2,7 +2,7 @@
 // All money is integer cents. Every command checks everything first, then changes state.
 
 import { STORIES, TALES } from './story.js';
-export const VERSION = 4, YEAR = 2026, DAY = 720, STEP = 5; // one business day = 720 game minutes (8am-8pm), five real minutes of play
+export const VERSION = 5, YEAR = 2026, DAY = 720, STEP = 5; // one business day = 720 game minutes (8am-8pm), five real minutes of play
 export const RATE = DAY / 300; // game minutes per real second
 export const $c = d => Math.round(d * 100);
 export const usd = c => (c < 0 ? '-$' : '$') + Math.round(Math.abs(c) / 100).toLocaleString('en-US');
@@ -170,7 +170,7 @@ export const TROPHIES = [
   ['book10', 'Collector', 'Own 10 different models', 'models', 10, 500], ['book30', 'Car encyclopedia', 'Own every model', 'models', 30, 60000], ['keep5', 'Private collection', 'Keep 5 cars in your own garage', 'kept', 5, 4000],
   ['br1', 'Second location', 'Open a branch in another town', 'branches', 1, 8000], ['br5', 'Household name', 'Open all five branches', 'branches', 5, 250000], ['send20', 'Well connected', 'Send 20 cars to your branches', 'sent', 20, 20000],
   ['wreck1', 'Back from the dead', 'Finish a full restoration', 'resto', 1, 1500], ['wreck10', 'The resurrector', 'Finish 10 full restorations', 'resto', 10, 30000], ['tale5', 'Story hunter', 'Find 5 cars with a story', 'tales', 5, 1500], ['reg10', 'Like family', 'Welcome back 10 happy customers', 'regulars', 10, 4000],
-  ['new1', 'New car smell', 'Sell your first brand-new car', 'newSold', 1, 4000], ['new100', 'Volume dealer', 'Sell 100 brand-new cars', 'newSold', 100, 60000], ['month1', 'On target', 'Hit a monthly brand target', 'months', 1, 12000], ['month12', 'Dealer of the year', 'Hit 12 monthly brand targets', 'months', 12, 200000], ['extra25', 'One more thing', 'Sell 25 extras after a deal', 'extras', 25, 9000],
+  ['new1', 'New car smell', 'Sell your first brand-new car', 'newSold', 1, 4000], ['new100', 'Volume dealer', 'Sell 100 brand-new cars', 'newSold', 100, 60000], ['month1', 'On target', 'Reach a weekly brand goal', 'months', 1, 12000], ['month12', 'Dealer of the year', 'Reach 40 weekly brand goals', 'months', 40, 200000], ['gold1', 'Going for gold', 'Reach a Gold week', 'golds', 1, 20000], ['gold10', 'Gold standard', 'Reach 10 Gold weeks', 'golds', 10, 150000], ['extra25', 'One more thing', 'Sell 25 extras after a deal', 'extras', 25, 9000],
   ['cover5', 'Curious', 'Buy 5 mystery cars', 'covers', 5, 1200], ['duel1', 'Bragging rights', 'Win a dealer challenge', 'duels', 1, 1000], ['duel10', 'Undisputed', 'Win 10 dealer challenges', 'duels', 10, 25000], ['hot10', 'On fire', 'Reach a hot streak of 10', 'hot', 10, 2500], ['party5', 'Life of the lot', 'Hold 5 sale days', 'sales', 5, 6000],
   ['town5', 'Climbing', 'Pass 5 dealers in town', 'town', 5, 3000], ['town11', 'Top of the town', 'Be number one in town', 'town', 11, 100000],
 ].map(([id, n, d, stat, q, cash]) => ({ id, n, d, stat, q, cash }));
@@ -454,33 +454,38 @@ export function buyDirect(s, vid) {
 }
 
 // ---------- the franchise: brand-new cars at invoice ----------
-// Sign with a car maker, buy its new cars at invoice, and sell a set number of them every month (four weeks).
-export const MONTH = 28, INVOICE = .92, PUSH = 4; // the last four days of a month are the month-end push
+// Sign with a car maker, buy its new cars at invoice, and sell enough of them every week. Bronze keeps the contract; Silver and Gold are for going further.
+export const TERM = 7, BAN = 28, INVOICE = .92, PUSH = 2; // a goal runs seven days; the last two are the week-end push
 export const BRANDS = {
-  pico:     { n: 'Pico', d: 'Small city cars. Low prices, easy to sell, but they want a lot of them.', models: ['dart', 'volt'], need: 38, fee: $c(40000), tier: 5, c: '#1fae94' },
-  halden:   { n: 'Halden', d: 'Sensible cars for sensible families. A safe first brand.', models: ['metro', 'regal', 'trail'], need: 32, fee: $c(60000), tier: 5, c: '#2f7fe0' },
-  ridgeway: { n: 'Ridgeway', d: 'Trucks and SUVs. More money in every sale, and in every car on the lot.', models: ['timber', 'summit', 'rover'], need: 26, fee: $c(90000), tier: 5, c: '#25803f' },
-  vantor:   { n: 'Vantor', d: 'Loud muscle cars. Fewer buyers, bigger smiles.', models: ['riot', 'brute'], need: 23, fee: $c(110000), tier: 5, c: '#cf2f28' },
-  aurelio:  { n: 'Aurelio', d: 'Hand-built exotics. A handful a month is plenty.', models: ['notte', 'falco'], need: 12, fee: $c(400000), tier: 6, c: '#8a1c2e' },
-  corvane:  { n: 'Corvane', d: 'The fastest cars money can buy, for people with that much money.', models: ['mantis', 'zenith'], need: 7, fee: $c(900000), tier: 7, c: '#3a2a6a' },
+  pico:     { n: 'Pico', d: 'Small city cars. Low prices, easy to sell, but they want a lot of them.', models: ['dart', 'volt'], need: 22, fee: $c(40000), tier: 5, c: '#1fae94' },
+  halden:   { n: 'Halden', d: 'Sensible cars for sensible families. A safe first brand.', models: ['metro', 'regal', 'trail'], need: 18, fee: $c(60000), tier: 5, c: '#2f7fe0' },
+  ridgeway: { n: 'Ridgeway', d: 'Trucks and SUVs. More money in every sale, and in every car on the lot.', models: ['timber', 'summit', 'rover'], need: 15, fee: $c(90000), tier: 5, c: '#25803f' },
+  vantor:   { n: 'Vantor', d: 'Loud muscle cars. Fewer buyers, bigger smiles.', models: ['riot', 'brute'], need: 14, fee: $c(110000), tier: 5, c: '#cf2f28' },
+  aurelio:  { n: 'Aurelio', d: 'Hand-built exotics. A handful a week is plenty.', models: ['notte', 'falco'], need: 6, fee: $c(400000), tier: 6, c: '#8a1c2e' },
+  corvane:  { n: 'Corvane', d: 'The fastest cars money can buy, for people with that much money.', models: ['mantis', 'zenith'], need: 4, fee: $c(900000), tier: 7, c: '#3a2a6a' },
 };
-export const STARS = [0, .03, .038, .046, .055, .065]; // target bonus, as a share of every sticker sold that month
+export const LEVELS = [{ n: 'Bronze', x: 1, pay: .01 }, { n: 'Silver', x: 1.5, pay: .022 }, { n: 'Gold', x: 2, pay: .045 }]; // x: times the Bronze goal. pay: share of every sticker sold that week
+export const STARS = [0, 1, 1.1, 1.2, 1.3, 1.4]; // your standing multiplies the bonus
+export const goals3 = need => LEVELS.map((l, i) => Math.max(need + i, Math.ceil(need * l.x)));
+export const levelOf = f => goals3(f.need).filter(g => f.sold >= g).length; // 0 none, 1 Bronze, 2 Silver, 3 Gold
 export const signed = s => Object.keys(s.fr || {});
 export const frSlots = s => Math.max(0, s.tier - 4);
 export const invoice = m => r50(MODELS[m].base * INVOICE), sticker = m => MODELS[m].base;
 export const brandOf = m => Object.keys(BRANDS).find(k => BRANDS[k].models.includes(m));
 export const signFee = (s, k) => s.frN ? BRANDS[k].fee : 0; // your first brand comes with the building
-export const monthEnd = (s, k) => !!s.fr?.[k] && s.fr[k].until - s.day <= PUSH;
+export const weekEnd = (s, k) => !!s.fr?.[k] && s.fr[k].until - s.day <= PUSH;
 export const newStock = (s, k) => stock(s).filter(v => v.nw === k).length;
-export const monthBonus = (s, k) => { const f = s.fr[k]; return Math.round(f.sum * STARS[f.star] * (f.sold >= f.need * 1.25 ? 1.25 : 1) / 5000) * 5000; };
-function newMonth(s, k) { const f = s.fr[k]; f.from = s.day; f.until = s.day + MONTH; f.sold = f.sum = f.cars = 0; f.hot = pick(s, BRANDS[k].models); }
+export const weekBonus = (s, k, l = levelOf(s.fr[k])) => { const f = s.fr[k]; return l ? Math.round(f.sum * LEVELS[l - 1].pay * STARS[f.star] / 5000) * 5000 : 0; };
+// What a level should pay by the time you reach it, judged by this week's sales so far.
+export const guessBonus = (s, k, l) => { const f = s.fr[k], g = goals3(f.need)[l - 1], M = BRANDS[k].models; return Math.round((f.sold >= 3 ? f.sum / f.sold * Math.max(g, f.sold) : M.reduce((a, m) => a + MODELS[m].base, 0) / M.length * g * .7) * LEVELS[l - 1].pay * STARS[f.star] / 50000) * 50000; };
+function newWeek(s, k) { const f = s.fr[k]; f.from = s.day; f.until = s.day + TERM; f.sold = f.sum = f.cars = 0; f.hot = pick(s, BRANDS[k].models); }
 export function sign(s, k) {
   const B = BRANDS[k]; if (!B) return no('Unknown brand.'); if (s.tier < 5) return no(`Needs the ${TIERS[5].n}.`); if (B.tier > s.tier) return no(`${B.n} wants to see a ${TIERS[B.tier].n} first.`); if (s.fr[k]) return no('You already sell this brand.');
   if (signed(s).length >= frSlots(s)) return no(s.tier < 7 ? 'A bigger property lets you add another brand.' : 'You have as many brands as you can handle.'); if ((s.frBan?.[k] || 0) > s.day) return no(`${B.n} will talk to you again on day ${s.frBan[k]}.`);
   const fee = signFee(s, k); if (s.cash < fee) return no(`You need ${usd(fee)}.`); if (fee) { post(s, 'property', -fee, `${B.n} franchise`); s.invested += fee; }
-  s.frN = (s.frN || 0) + 1; s.fr[k] = { since: s.day, need: B.need, star: 1, miss: 0, m: 1, keep: 0, total: 0, last: null }; newMonth(s, k); jot(s, 'build', `You are now an official ${B.n} dealer!`, fee ? -fee : undefined); return ok({ fee });
+  s.frN = (s.frN || 0) + 1; s.fr[k] = { since: s.day, need: B.need, star: 1, miss: 0, m: 1, keep: 0, total: 0, last: null }; newWeek(s, k); jot(s, 'build', `You are now an official ${B.n} dealer!`, fee ? -fee : undefined); return ok({ fee });
 }
-export function unsign(s, k) { if (!s.fr?.[k]) return no('You do not sell this brand.'); delete s.fr[k]; (s.frBan ||= {})[k] = s.day + MONTH; jot(s, 'build', `You gave up the ${BRANDS[k].n} franchise.`); return ok(); }
+export function unsign(s, k) { if (!s.fr?.[k]) return no('You do not sell this brand.'); delete s.fr[k]; (s.frBan ||= {})[k] = s.day + BAN; jot(s, 'build', `You gave up the ${BRANDS[k].n} franchise.`); return ok(); }
 export const orderRoom = (s, model) => Math.max(0, Math.min(space(s), Math.floor(s.cash / invoice(model))));
 export const newWorth = (s, m) => r50(MODELS[m].base * clamp((s.demand[cat(MODELS[m])] || 1) * (s.event?.cat?.[cat(MODELS[m])] || 1), .8, 1.2));
 export const NEWASK = 1.1; // ask a little over: these buyers swing
@@ -494,13 +499,14 @@ export function orderNew(s, model, { n = 1, color, list: auto } = {}) {
 export function keepStock(s, k, n) { if (!s.fr?.[k] || !Number.isInteger(n) || n < 0 || n > 30) return no('Not available.'); s.fr[k].keep = n; return ok(); }
 // Standing order: each morning, top the brand back up to the number you asked for. It never spends the cash you need for wages.
 function restock(s) { for (const k of signed(s)) { const f = s.fr[k], M = BRANDS[k].models; let n = Math.min(4, f.keep - newStock(s, k)), got = 0; while (n-- > 0 && space(s) > 0) { const m = M.map(m => [stock(s).filter(v => v.nw && v.m === m).length - (m === f.hot ? 1 : 0), m]).sort((a, b) => a[0] - b[0]).map(x => x[1]).find(m => s.cash >= invoice(m) + (payroll(s) + overhead(s)) * 3); if (!m || !orderNew(s, m, { list: true }).ok) break; got++; } if (got) say(s, 'info', `Standing order: ${got} new ${BRANDS[k].n} ${got > 1 ? 'cars are' : 'car is'} on the way`); } }
-// The month closes: bonus and a star for hitting the target, half for coming close, a warning for missing. Three misses in a row end the contract.
-function monthDay(s) { for (const k of signed(s)) { const f = s.fr[k], B = BRANDS[k]; if (s.day < f.until) continue; const hit = f.sold >= f.need, near = !hit && f.sold >= f.need * .8, r = { k, m: f.m, sold: f.sold, need: f.need, hit, near, star0: f.star, bonus: hit ? monthBonus(s, k) : near ? Math.round(monthBonus(s, k) / 2 / 5000) * 5000 : 0 };
-    if (r.bonus) post(s, 'goal', r.bonus, `${B.n} monthly bonus`); f.total += r.bonus;
-    if (hit) { f.miss = 0; f.star = Math.min(5, f.star + 1); f.need = Math.min(Math.round(B.need * 2.5), Math.max(f.need + Math.max(1, Math.round(f.need * .1)), Math.round(f.sold * .7))); s.stats.months = (s.stats.months || 0) + 1; s.rep = clamp(s.rep + 2, 0, 100); }
-    else if (!near) { f.miss++; f.star = Math.max(1, f.star - 1); f.need = Math.max(Math.ceil(B.need * .6), Math.round(f.need * .85)); }
-    r.star = f.star; r.next = f.need; r.miss = f.miss; r.out = f.miss >= 3; f.last = r; jot(s, 'month', `${B.n} month ${f.m}: ${f.sold} of ${r.need} sold.${r.out ? ' They ended the contract.' : hit ? ' Target hit!' : ''}`, r.bonus || undefined); (s.frNews ||= []).push(r); if (s.frNews.length > 4) s.frNews.shift(); f.m++;
-    if (r.out) { delete s.fr[k]; (s.frBan ||= {})[k] = s.day + MONTH; } else newMonth(s, k); } }
+// The week closes. Bronze pays and keeps the contract, Silver and Gold pay more and add a star. A miss costs a star; three in a row end the contract.
+// The next goal follows you: up after a good week, down a little after a miss.
+function weekDay(s) { for (const k of signed(s)) { const f = s.fr[k], B = BRANDS[k]; if (s.day < f.until) continue; const l = levelOf(f), r = { k, m: f.m, sold: f.sold, need: f.need, l, star0: f.star, bonus: weekBonus(s, k, l) };
+    if (r.bonus) post(s, 'goal', r.bonus, `${B.n} ${LEVELS[l - 1].n} bonus`); f.total += r.bonus;
+    if (l) { f.miss = 0; s.stats.months = (s.stats.months || 0) + 1; if (l > 1) { f.star = Math.min(5, f.star + 1); s.rep = clamp(s.rep + l - 1, 0, 100); } if (l > 2) s.stats.golds = (s.stats.golds || 0) + 1; f.need = l > 2 ? Math.max(f.need + 2, Math.min(Math.round(f.need * 2), Math.round(f.sold / 1.8))) : l > 1 ? f.need + Math.max(1, Math.round(f.need * .05)) : Math.max(Math.min(f.need, B.need), Math.round(f.need * .95)); }
+    else { f.miss++; f.star = Math.max(1, f.star - 1); f.need = Math.max(Math.ceil(B.need * .7), Math.round(f.need * .9)); }
+    r.star = f.star; r.next = f.need; r.miss = f.miss; r.out = f.miss >= 3; f.last = r; jot(s, 'month', `${B.n} week ${f.m}: ${f.sold} sold, ${l ? LEVELS[l - 1].n + ' bonus!' : `${r.need} needed.`}${r.out ? ' They ended the contract.' : ''}`, r.bonus || undefined); (s.frNews ||= []).push(r); if (s.frNews.length > 4) s.frNews.shift(); f.m++;
+    if (r.out) { delete s.fr[k]; (s.frBan ||= {})[k] = s.day + BAN; } else newWeek(s, k); } }
 
 // ---------- inspecting ----------
 export const SCAN = $c(40);
@@ -660,7 +666,7 @@ function arrive(s, sure, reg) {
   s.cust.push(c); say(s, 'customer', reg ? reg.kind === 'self' ? `${c.n.split(' ')[0]} is back for another car!` : `${c.n.split(' ')[0]} heard about you from ${reg.n.split(' ')[0]}` : `${c.n.split(' ')[0]} made an offer on your ${label(v)}`, { cid: c.id, vid: v.id }); return c;
 }
 // People shopping for a new car are all over the place: low first offers, and limits anywhere from below invoice to well over sticker.
-function swingy(s, c) { c.nw = 1; c.will = rr(s, .86, 1.2) + (s.fr && signed(s).some(k => monthEnd(s, k)) ? .025 : 0); c.bud = Math.max(c.bud, c.will + .06); c.open = rr(s, .70, .90); }
+function swingy(s, c) { c.nw = 1; c.will = rr(s, .86, 1.2) + (s.fr && signed(s).some(k => weekEnd(s, k)) ? .025 : 0); c.bud = Math.max(c.bud, c.will + .06); c.open = rr(s, .70, .90); }
 function price(s, c, v) {
   const f = value(s, v, 'buyer'), p = PROFILES[c.p], like = p.like.includes(MODELS[v.m].cls);
   const bonus = f * hotLift(s.hot || 0) + f * (up(s, 'land') + up(s, 'show')) + f * (like ? .02 : 0) + f * .0005 * s.rep + f * (Object.keys(v.mods).length * (c.p === 'fan' ? .015 : .004));
@@ -736,7 +742,7 @@ export function settle(s, { tx, vid, price, allow = 0, trade = null, by, n = 'Bu
   let com = 0; if (by) { com = Math.min(s.cash, Math.max(0, Math.round(gross * .05))); if (com) post(s, 'payroll', -com, `${by.n} commission`); }
   s.stats.sold++; s.stats.gross += gross; s.stats.best = Math.max(s.stats.best, gross); s.today.gross = (s.today.gross || 0) + gross; s.today.sold = (s.today.sold || 0) + 1; s.book[v.m].sold++;
   if (s.ch?.st === 'on') s.ch.you += s.ch.k === 'gross' ? gross : s.ch.k === 'sold' || ['truck', 'suv'].includes(cat(MODELS[v.m])) ? 1 : 0;
-  let fr = null; if (v.nw) { s.stats.newSold = (s.stats.newSold || 0) + 1; const f = s.fr?.[v.nw]; if (f) { const n = f.hot === v.m ? 2 : 1; f.sold += n; f.cars++; f.sum += MODELS[v.m].base; fr = { k: v.nw, n, sold: f.sold, need: f.need }; } }
+  let fr = null; if (v.nw) { s.stats.newSold = (s.stats.newSold || 0) + 1; const f = s.fr?.[v.nw]; if (f) { const n = f.hot === v.m ? 2 : 1; f.sold += n; f.cars++; f.sum += MODELS[v.m].base; const l = levelOf(f); fr = { k: v.nw, n, sold: f.sold, l, next: goals3(f.need)[l] || 0, up: levelOf({ ...f, sold: f.sold - n }) < l }; if (fr.up) say(s, 'level', `${LEVELS[l - 1].n} reached with ${BRANDS[v.nw].n}!`, { l, by }); } }
   let rep = s.rep < 30 ? 2 : s.rep < 60 ? 1 : .5, note = '';
   if (hid.length) { rep = -Math.min(6, 3 + hid.length); const cost = Math.min(s.cash, hid.reduce((a, d) => a + d.cost, 0)); if (cost) post(s, 'refund', -cost, 'Repair refund'); note = `${n} found the ${hid[0].n.toLowerCase()} you kept quiet. You paid ${usd(cost)} and lost reputation.`; }
   else if (v.tale && !v.tk) note = `Later you learn that car had a story: ${TALES.find(x => x.id === v.tale).t.toLowerCase()}. A $40 check would have told you.`;
@@ -823,7 +829,7 @@ function endDay(s, o) {
   const d = s.today, spent = -((d.overhead || 0) + (d.payroll || 0) + (d.ads || 0) + (d.refund || 0) + (d.inspect || 0) + Math.min(0, d.life || 0));
   const rep = { d: s.day, sold: d.sold || 0, gross: d.gross || 0, svc: (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0), spent, net: (d.gross || 0) + (d.service || 0) + (d.branch || 0) + (d.finance || 0) + (d.goal || 0) + Math.max(0, d.life || 0) - spent, cash: s.cash, worth: worth(s), looks: s.seenLook.n, high: s.seenLook.high };
   s.reports.push(rep); if (s.reports.length > 60) s.reports.shift();
-  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; s.hot = Math.floor((s.hot || 0) * .6); townDay(s); monthDay(s); chDay(s); dawn(s); cover(s); restDay(s); if (!o.offline) returning(s);
+  jot(s, 'day', `Day ${s.day} result`, rep.net); s.today = {}; s.day++; s.t = 0; s.hot = Math.floor((s.hot || 0) * .6); townDay(s); weekDay(s); chDay(s); dawn(s); cover(s); restDay(s); if (!o.offline) returning(s);
   restock(s);
   if (!o.offline) { say(s, 'day', '', { rep });
     if (!s.paused && s.staff.some(e => e.r === 'buyer') && space(s) > 0) { const v = makeVehicle(s, {}), p = r50(value(s, v) * rr(s, .74, .85)), t = tow(v); if (p <= s.policy.spend && s.cash >= p + t + payroll(s) + overhead(s)) { post(s, 'purchase', -p, label(v)); addCost(s, v, 'Purchase price', p); post(s, 'tow', -t, label(v)); addCost(s, v, 'Towing', t); v.src = 'Your buyer'; own(s, v, 'transit'); v.until = now(s) + 15; jot(s, 'buy', `Your buyer brought in a ${label(v)}.`, -(p + t)); say(s, 'info', `Your buyer picked up a ${label(v)} for ${usd(p)}`); } } }
@@ -861,4 +867,7 @@ export function migrate(s) { if (!s.ver || s.ver > VERSION) throw Error('This sa
     for (const v of Object.values(s.cars)) { if (['yard', 'drive', 'transit'].includes(v.st)) { v.st = 'transit'; v.until = s.day * DAY + s.t + 5; } if (v.job) { if (v.job.k) v.job.ks = [v.job.k]; } delete v.hold; } for (const c of s.cust) { c.until = s.day + 2; c.chat = []; c.st = 'wait'; } delete s.trophies.gold3; delete s.trophies.gold12; s.news = newsFor(s); }
   if (s.ver === 3) { // the Franchise Store joined between Regional and Luxury: bigger dealers move up one number and keep the building they had
     s.ver = 4; if (s.tier > 4) { s.tier++; s.invested += TIERS[5].price; } }
-  s.fr ||= {}; if (!s.week) s.week = { from: s.day, until: s.day, goals: [] }; s.style ||= {}; return s; }
+  s.fr ||= {}; if (s.ver === 4) { // monthly targets became weekly goals: pay out a month that was on pace, then start a fresh week
+    s.ver = 5; s.frNews = []; const O = { pico: 38, halden: 32, ridgeway: 26, vantor: 23, aurelio: 12, corvane: 7 }, S = [0, .03, .038, .046, .055, .065];
+    for (const k of Object.keys(s.fr)) { const f = s.fr[k], pay = f.sold && f.sold >= f.need * (s.day - f.from) / 28 ? Math.round(f.sum * S[f.star] / 5000) * 5000 : 0; if (pay) { post(s, 'goal', pay, `${BRANDS[k].n} monthly bonus, paid early`); f.total += pay; } f.need = Math.round(BRANDS[k].need * clamp(f.need / O[k], .7, 1.4)); f.m = 1; f.miss = 0; f.last = null; newWeek(s, k); jot(s, 'month', `${BRANDS[k].n} now sets a weekly goal: Bronze, Silver and Gold.`, pay || undefined); } }
+  if (!s.week) s.week = { from: s.day, until: s.day, goals: [] }; s.style ||= {}; return s; }
