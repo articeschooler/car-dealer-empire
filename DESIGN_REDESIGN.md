@@ -18,7 +18,7 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - **Web version kept.** The design file mentions Unity. This stays a web app for testing, as agreed, and can be wrapped for phones later.
 - **Time.** A business day is 5 minutes, or tap Next day. The clock stops in negotiations, bidding and decisions.
 - **Offers wait.** They are inbox cards that last for days. Closing a negotiation keeps it where it was.
-- **Selling a bad car hurts.** Nearly half of all used cars hide a problem. Selling one, unchecked or hidden on purpose, costs 25 reputation and the repair. A known problem that the buyer is told about only lowers the price. A mechanic check costs $150; mechanics on staff check every car for free, and salespeople refuse unchecked cars.
+- **Selling a bad car hurts.** Nearly half of all used cars hide a problem. Selling one, unchecked or hidden on purpose, costs 25 reputation (10 while still on the driveway) and the repair. A known problem that the buyer is told about only lowers the price. A mechanic check costs $150; mechanics on staff check every car for free, and salespeople refuse unchecked cars.
 - **Checking pays at the auction.** Rivals bid as if a car were clean. If a check finds a problem, they lower their limits by what it is worth plus 15%; private sellers come down too.
 - **Reputation counts at the table.** From worst to best it moves a buyer's limit by about 8%, and changes their patience, how fast they give in, and the odds on a final price. A brand-new dealer is unknown, not disliked.
 - **Shop.** Looks, plus one repeatable $3,000 Cash Boost (added on request, replacing the original "looks only" rule). No better odds or speed. Everything is free while `TEST` is true in `js/store.js`, and no payment system is connected.
@@ -27,6 +27,10 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Kept: rules engine, cars, characters, outfits, trophies, gifts, car shows, garage, orders, saves.
 - Archived, not deleted: `archive/` holds the old world, interface and styles. Git tag `open-world-version` is the full old game.
 - Old saves (versions 1 and 2) upgrade on load.
+
+- **The first property comes quickly.** The Roadside Lot costs $10,000 and needs 6 sales and 10 reputation: about half an hour for a normal player. Later properties are unchanged.
+- **Salespeople respect the player's price.** They ask for the floor or the sticker, whichever is lower, before letting a buyer go. The staff page says what they are doing and what each has sold.
+- **Feedback.** Messages go to the `feedback` table on the save server. They hold no address, name or player code, and the site cannot read them back.
 
 ## Shop rules
 

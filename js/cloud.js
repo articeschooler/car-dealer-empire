@@ -25,3 +25,6 @@ export const use = (code, r) => { const c = code.toUpperCase().replace(/[\s-]/g,
 // Erase the online copy for good. Saving online stays off until the player turns it back on.
 export async function erase() { if (cloud.busy) return { ok: false, error: 'Still saving. Try again in a moment.' }; const code = cloud.code; if (code) { cloud.busy = true; try { const r = await call('DELETE'); if (r.status !== 200) return { ok: false, error: r.error || 'No connection.' }; } finally { cloud.busy = false; } } forget(); cloud.off = true; keep(); return { ok: true }; }
 export const enable = () => { cloud.off = false; cloud.clean = false; cloud.checked = true; keep(); };
+
+// A short message to the maker of the game. Nothing that says who sent it goes along.
+export async function feedback(x) { try { const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x), signal: AbortSignal.timeout?.(12000) }), q = await r.json(); return r.status === 201 ? { ok: true } : { ok: false, error: q.error }; } catch { return { ok: false, error: 'No connection. Your message is still here.' }; } }
