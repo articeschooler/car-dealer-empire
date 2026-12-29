@@ -116,3 +116,9 @@ html:not(.dark) #app [data-land=winter]{background-color:#cfe2f5;background-imag
 
 .risk{display:grid;gap:6px}.risk .b{justify-self:start}.read.lowrep{background:var(--rbg);color:var(--rfg);border-radius:14px;padding:8px 13px}
 .chips button svg{width:15px;height:15px;margin:-3px 5px -2px 0;vertical-align:baseline;opacity:.75}.money.blue{background:var(--tint);color:var(--blue)}
+
+/* the ending and starting over */
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;color:#e5a412}.stars svg{width:30px;height:30px;fill:#ffcf3f}.starline{display:flex;align-items:center;gap:12px;text-align:left;width:100%}.starline>span:nth-child(2){flex:1;display:grid}.starline .stars{max-width:130px}.starline .stars svg{width:24px;height:24px}
+.gl{margin:0;padding:0 0 0 1.2em;display:grid;gap:6px}.pickr{width:100%;text-align:left}.pickr.on{box-shadow:0 0 0 4px var(--grn)}.pickr[disabled]{opacity:1}.pickr .tick,.row.pickr em.tick{font-style:normal;background:var(--grn);color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 16px/1 var(--f);padding:0;min-width:28px;flex:none}
+.tw{background:#5fae5a}.tw.beach{background:#2fb0c4}.tw.winter{background:#6f9fd0}.tw.desert{background:#c98440}.tw.blossom{background:#e07aa4}.tw.autumn{background:#c9752a}.tw.king{background:#39457a}.lgend .card{width:100%}
+.town span.sm{display:block}

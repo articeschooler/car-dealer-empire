@@ -58,3 +58,16 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Sale day: once every seven days from the Roadside Lot up. A cookout, bounce house or band brings a crowd for one full day and stands on the lot.
 - Hot streak: deals closed by hand at a profit. At 3, 5 and 8 in a row offers rise 1, 2 and 3%; every fifth pays a bonus. A walkout or a loss ends it, and it drops 40% each night.
 - Test tools: $100,000 and the property unlock show only while `TEST` is true in `js/store.js`. `buy()` refuses the cash when it is false.
+
+## Seven properties, seven places
+
+`js/lots.js` holds the layout, ground, buildings and surroundings of each property: a family driveway, a gravel lot with a wooden office and an old pump, a brick shop on Main Street with angled parking, a glass drum with tree-lined rows, a sawtooth factory outlet with one portal per brand, a navy and gold palace with a fountain and marble pads, and a city campus with a twisting tower and a glass stack of cars. Upgrades are built in the style of the property they stand on (`STYLE`), and windows light up at night.
+
+## The ending and starting over
+
+- At the Empire Campus the goal becomes "Become a legend": cars sold in this story, net worth, and one Gold week (`legendNeeds`).
+- The player can stay, or start a new story in another town. `startOver` builds the new game from a copy, so the old one is never half-changed.
+- Each gold star (up to 10 count) makes buyers pay 3% more and properties 30% to 60% cheaper, with fewer sales needed. The player also picks one of seven bonuses, each up to three times.
+- Level, skills, trophies, collection, outfits and shop items come along, plus one car. Cash, cars, staff, upgrades and brands stay behind.
+- Each town has its own scenery and two kinds of car worth 6% more. A golden gate over the way in shows the stars.
+- Simulated average player: about 22 hours to the first ending, then 15 to 18 for each new story (`RUNS=3 npm run balance`).

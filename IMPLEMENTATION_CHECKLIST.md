@@ -7,6 +7,8 @@
 | Rules, money ledger, saves, old save upgrades, backup save | Built, tested |
 | Guided first car and first sale | Built, tested |
 | Auctions with maximum bid, fixed price | Built, tested |
+| Seven different dealerships (`js/lots.js`), lit windows at night | Built, tested; not tried on a real phone |
+| The ending, gold stars, bonuses and towns | Built, tested; pacing only simulated |
 | 42 car models, each with its own body, face, wheels and extras (`js/cars.js`) | Built, tested; not tried on a real phone |
 | Gold week: 5% off a brand's invoices for 7 days | Built, tested |
 | Franchise Store: brands, new cars at invoice, weekly Bronze, Silver and Gold goals, standing orders | Built, tested; not tried on a real phone |
