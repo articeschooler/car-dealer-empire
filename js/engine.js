@@ -82,17 +82,19 @@ export const UPGRADES = {
   service:  { n: 'Service center', d: 'Fix other people\'s cars for income', e: ['$250 a day', '$900 a day', '$3,500 a day'], x: [0, 250, 900, 3500], cost: [30000, 150000, 1000000], from: 3 },
 };
 const UTIER = [0, 1, 2, 4]; // property tier needed for each level
+// Bigger towns are tougher from the Independent Dealer up: rivals know what cars are worth, good people cost more, and buyers are fussier.
+export const TOUGH = { bids: [0, 0, 0, 0.08, 0.1, 0.06, 0.04, 0.03], wage: [1, 1, 1, 1.5, 2.5, 3, 3, 3], fuss: [0, 0, 0, 0.6, 1, 0.6, 0.4, 0.4] };
 export const TIERS = [null,
   { n: 'Home Driveway',             price: 0,          cap: 2,   sales: 0,   rep: 0,  reserve: 0,         traffic: 3.6, over: 0,        slots: 0,  npc: 5 },
   { n: 'Roadside Lot',         price: $c(10000),  cap: 6,   sales: 6,  rep: 10, reserve: $c(2500),  traffic: 6.5, over: $c(150),   slots: 2,  npc: 8 },
-  { n: 'Independent Dealer',   price: $c(100000), cap: 15,  sales: 35,  rep: 35, reserve: $c(20000), traffic: 11, over: $c(450),   slots: 5,  npc: 12 },
-  { n: 'Regional Showroom',    price: $c(350000), cap: 35,  sales: 100, rep: 55, reserve: $c(60000), traffic: 18, over: $c(1200),  slots: 9,  npc: 16 },
-  { n: 'Franchise Store',      price: $c(650000), cap: 48, sales: 190, rep: 65, reserve: $c(150000), traffic: 23, over: $c(2000), slots: 11, npc: 18 },
-  { n: 'Luxury Showroom',      price: $c(1500000), cap: 60, sales: 320, rep: 75, reserve: $c(200000), traffic: 28, over: $c(3500), slots: 14, npc: 20 },
-  { n: 'Empire Campus',        price: $c(5000000), cap: 150, sales: 700, rep: 90, reserve: $c(600000), traffic: 46, over: $c(10000), slots: 24, npc: 26 },
+  { n: 'Independent Dealer',   price: $c(100000), cap: 15,  sales: 35,  rep: 35, reserve: $c(20000), traffic: 11, over: $c(2000),   slots: 5,  npc: 12 },
+  { n: 'Regional Showroom',    price: $c(350000), cap: 35,  sales: 100, rep: 55, reserve: $c(60000), traffic: 18, over: $c(7500),  slots: 9,  npc: 16 },
+  { n: 'Franchise Store',      price: $c(650000), cap: 48, sales: 190, rep: 65, reserve: $c(150000), traffic: 23, over: $c(10000), slots: 11, npc: 18 },
+  { n: 'Luxury Showroom',      price: $c(1500000), cap: 60, sales: 320, rep: 75, reserve: $c(200000), traffic: 28, over: $c(14000), slots: 14, npc: 20 },
+  { n: 'Empire Campus',        price: $c(5000000), cap: 150, sales: 700, rep: 90, reserve: $c(600000), traffic: 46, over: $c(25000), slots: 24, npc: 26 },
 ];
 export const ROLES = {
-  sales:   { n: 'Salesperson', wage: $c(100), d: 'Closes deals you do not take, down to your price floor, also while you are away. Will not touch a car nobody has checked. Earns 5% of profit.' },
+  sales:   { n: 'Salesperson', wage: $c(100), d: 'Closes deals you do not take, down to your price floor, also while you are away. Gets a lower price than you would until trained. Will not touch a car nobody has checked. Earns 5% of profit.' },
   detail:  { n: 'Detailer', wage: $c(80), d: 'Cleans every car you bring in.' },
   mech:    { n: 'Mechanic', wage: $c(150), d: 'Checks every car on your lot for free and repairs unlisted ones at parts cost. Earns service income from the Independent Dealer up.' },
   photo:   { n: 'Photographer', wage: $c(75), d: 'Better listing photos bring 10% more buyers.' },
@@ -365,11 +367,12 @@ export const giftCash = (s, i) => $c(Math.round([100, 120, 150, 180, 220, 280, 7
 export const giftReady = (s, day) => s.stats.sold > 0 && day > s.gift.last;
 export function claimGift(s, day) { if (!giftReady(s, day)) return no('Come back tomorrow.'); const c = giftCash(s, s.gift.n); s.gift = { n: s.gift.n + 1, last: day }; post(s, 'goal', c, 'Daily gift'); return ok({ cash: c }); }
 function makeLot(s, v, o = {}) {
-  const f = value(s, v, 'clean') * (s.tier < 3 ? .92 : 1), n = ri(s, 2, 4), rivals = []; // the other bidders have not looked closely either; small-town crowds are cautious
-  for (let i = 0; i < n; i++) rivals.push({ n: pick(s, FIRST) + ' ' + pick(s, LAST)[0] + '.', max: r50(f * rr(s, .58, .88) * (1 - .03 * lperk(s, 'bids'))) });
-  if (!o.starter && s.stats.sold > 1 && rnd(s) < .4) { const i = clamp(Math.round((s.tier > 4 ? s.tier - 1 : s.tier) * 1.6) - 2 + ri(s, 0, 3), 0, RIVALS.length - 1), R = RIVALS[i], c = cat(MODELS[v.m]), love = R.love === 'rough' ? score(v) < 50 : R.love?.includes(c); rivals[0] = { n: R.p, i, max: r50(f * (love ? rr(s, .72, .92) : rr(s, R.lo || .55, R.up || .8))), jump: R.jump }; }
+  const f = value(s, v, 'clean') * (s.tier < 3 ? .92 : 1), hot = TOUGH.bids[s.tier] && !o.starter && rnd(s) < .6 ? TOUGH.bids[s.tier] : 0, n = ri(s, 2, 4), rivals = []; // hot: a lot the serious buyers came for. The rest can still be bargains.
+  // the other bidders have not looked closely either; small-town crowds are cautious
+  for (let i = 0; i < n; i++) rivals.push({ n: pick(s, FIRST) + ' ' + pick(s, LAST)[0] + '.', max: r50(f * (rr(s, .58, .88) + hot) * (1 - .03 * lperk(s, 'bids'))) });
+  if (!o.starter && s.stats.sold > 1 && rnd(s) < .4) { const i = clamp(Math.round((s.tier > 4 ? s.tier - 1 : s.tier) * 1.6) - 2 + ri(s, 0, 3), 0, RIVALS.length - 1), R = RIVALS[i], c = cat(MODELS[v.m]), love = R.love === 'rough' ? score(v) < 50 : R.love?.includes(c); rivals[0] = { n: R.p, i, max: r50(f * ((love ? rr(s, .72, .92) : rr(s, R.lo || .55, R.up || .8)) + hot * .8)), jump: R.jump }; }
   const start = Math.max($c(300), Math.round(f * rr(s, .44, .56) / 10000) * 10000);
-  return { v, start, reserve: Math.max(start, r50(f * rr(s, .52, .72))), cur: 0, lead: null, rivals, st: 'open', log: [], ...o };
+  return { v, start, reserve: Math.max(start, r50(f * (rr(s, .52, .72) + hot * .8))), cur: 0, lead: null, rivals, st: 'open', log: [], ...(hot && { hot: 1 }), ...o };
 }
 function tutorialLot(s, i) {
   const v = makeVehicle(s, i ? { model: 'lark', year: 2009, mi: 124300, c: { ext: 58, int: 60, eng: 62, trans: 70, tire: 45 }, defects: [], accident: false, color: COLORS[3] }
@@ -673,12 +676,14 @@ function townDay(s) { const { rank, list, of } = town(s); if (s.place == null) {
 // ---------- customers ----------
 export function leadsPerDay(s) {
   const on = stock(s).filter(v => v.st === 'listed'); if (!on.length) return 0;
-  const comp = on.reduce((t, v) => t + clamp(1 - 1.5 * (v.ask / value(s, v, 'buyer') - 1), .35, 1.5), 0) / on.length;
+  const comp = on.reduce((t, v) => t + clamp(1 - (1.5 + 1.5 * TOUGH.fuss[s.tier]) * (v.ask / value(s, v, 'buyer') - 1), v.ask > value(s, v, 'buyer') && s.tier > 2 ? .15 : .35, 1.5), 0) / on.length;
   return TIERS[s.tier].traffic * (1 + .08 * lperk(s, 'crowd')) * (.7 + .006 * s.rep) * (s.ad ? ADS[s.ad.k].x : 1) * (1 + .3 * eff(s, 'mkt')) * (s.event?.leads || 1) * (s.staff.some(e => e.r === 'photo') ? 1.1 : 1) * (1 + up(s, 'sign') + up(s, 'light') + up(s, 'board')) * (s.boost?.day === s.day ? s.boost.x : 1) * (saleOn(s)?.x || 1)
     * Math.min(1.15, .55 + .15 * on.length) * comp;
 }
 // What a salesperson may let a car go for: the player's floor, or the sticker when the player priced it lower. Never below cost while the player is away.
 const staffMin = (s, v, off) => Math.max(Math.min(Math.round(value(s, v, 'you') * s.policy.floor / 100), v.ask), off ? v.basis : 0);
+// How much of the room above the first offer a salesperson gets. In a bigger town they need training, or your help. Overnight they keep the easier rate, so coming back always feels good.
+export const staffShare = (s, e, off) => s.tier > 2 && !off ? .12 + e.sk * .065 : .4 + e.sk * .045;
 export const canStaffSell = (s, v, off) => !!v && v.st === 'listed' && !risky(v) && staffMin(s, v, off) <= v.ask;
 function arrive(s, sure, reg, off) {
   const free = stock(s).filter(v => v.st === 'listed' && (!off || canStaffSell(s, v, 1)) && s.cust.filter(c => c.vid === v.id).length < 3); if (!free.length) return;
@@ -689,6 +694,7 @@ function arrive(s, sure, reg, off) {
   if (v.nw) swingy(s, c);
   if (reg) { c.will += .04; c.bud += .08; c.reg = { kind: reg.kind, car: reg.car, n: reg.n, d: reg.d }; if (reg.kind === 'self') { c.n = reg.n; c.look = reg.look; } else c.n = c.n.split(' ')[0] + ' ' + reg.n.split(' ')[1]; }
   if (sure) { c.will = 1.06; c.bud = 1.2; c.open = .88; c.pat = 95; }
+  const fuss = sure ? 0 : TOUGH.fuss[s.tier]; if (fuss) { const over = v.ask / value(s, v, 'buyer') - 1, sc = score(v); if (!v.nw && sc < 68) { c.fuss = 'rough'; c.will -= fuss * .07 * clamp((68 - sc) / 25, .3, 1); c.pat -= 14 * fuss; } else if (over > .1) { c.fuss = 'high'; c.will -= fuss * .03; c.pat -= clamp(over * 100, 10, 30) * fuss; } c.pat = Math.max(12, c.pat); }
   price(s, c, v);
   s.seenLook.n++;
   if (c.max < v.ask * .8 && !sure && !reg) { s.seenLook.high++; v.hi = (v.hi || 0) + 1; if (c.max < v.ask * .74 && rnd(s) < .5) return; } // sticker shock: half leave, half try a low offer
@@ -789,11 +795,11 @@ export function settle(s, { tx, vid, price, allow = 0, trade = null, by, n = 'Bu
 
 // ---------- staff, ads, property ----------
 export const slots = s => TIERS[s.tier].slots ? TIERS[s.tier].slots + up(s, 'office') + lperk(s, 'crew') : 0;
-export function hire(s, r) { const R = ROLES[r]; if (!R) return no('Unknown role.'); if (s.staff.length >= slots(s)) return no(slots(s) ? 'No free staff slots.' : 'You need the Roadside Lot to hire.'); if ((R.tier || 2) > s.tier) return no(`Needs the ${TIERS[R.tier].n}.`); if (s.cash < R.wage) return no('Not enough cash for the first day.'); s.staff.push({ id: id(s, 'E'), r, n: pick(s, FIRST), sk: ri(s, 1, 5), busy: 0 }); return ok(); }
+export function hire(s, r) { const R = ROLES[r]; if (!R) return no('Unknown role.'); if (s.staff.length >= slots(s)) return no(slots(s) ? 'No free staff slots.' : 'You need the Roadside Lot to hire.'); if ((R.tier || 2) > s.tier) return no(`Needs the ${TIERS[R.tier].n}.`); if (s.cash < wage(s, r)) return no('Not enough cash for the first day.'); s.staff.push({ id: id(s, 'E'), r, n: pick(s, FIRST), sk: ri(s, 1, 5), busy: 0 }); return ok(); }
 export function fire(s, eid) { const n = s.staff.length; s.staff = s.staff.filter(e => e.id !== eid); return n > s.staff.length ? ok() : no('Not found.'); }
-export const trainCost = e => ROLES[e.r].wage * (2 + e.sk);
+export const trainCost = e => ROLES[e.r].wage * (2 + e.sk), wage = (s, r) => ROLES[r].wage * TOUGH.wage[s.tier];
 export function train(s, eid) { const e = s.staff.find(e => e.id === eid); if (!e) return no('Not found.'); if (e.sk >= 10) return no('Fully trained.'); const c = trainCost(e); if (s.cash < c) return no('Not enough cash.'); post(s, 'payroll', -c, `Training ${e.n}`); e.sk++; return ok(); }
-export const payroll = s => s.paused ? 0 : Math.round(s.staff.reduce((t, e) => t + ROLES[e.r].wage, 0) * (1 - .12 * lperk(s, 'crew')));
+export const payroll = s => s.paused ? 0 : Math.round(s.staff.reduce((t, e) => t + wage(s, e.r), 0) * (1 - .12 * lperk(s, 'crew')));
 export const overhead = s => Math.round(TIERS[s.tier].over * (1 - .1 * eff(s, 'mgmt')) * (s.staff.some(e => e.r === 'gm') ? .8 : 1));
 export function advertise(s, k) { const a = ADS[k]; if (!a) return no('Unknown ad.'); if (s.ad) return no('A campaign is already running.'); if (a.tier > s.tier) return no(`Needs the ${TIERS[a.tier].n}.`); if (s.cash < a.cost) return no('Not enough cash.'); post(s, 'ads', -a.cost, a.n); s.ad = { k, until: s.day + a.days }; xp(s, 'mkt', 15); return ok(); }
 export const starCut = s => stars(s) ? Math.min(.6, .3 + .05 * (stars(s) - 1)) : 0; // a legend pays less for a property, and needs fewer sales to get it
@@ -865,7 +871,7 @@ function staffTick(s, T, o) {
     if (e.r === 'sales' && (s.policy.take || o.offline)) {
       const c = s.cust.find(c => c.st === 'wait' && (o.offline || T - c.since >= 150) && canStaffSell(s, s.cars[c.vid], o.offline) && !s.cust.some(x => x.vid === c.vid && x.st === 'deal')); if (!c) continue;
       const v = s.cars[c.vid], min = staffMin(s, v, o.offline); e.busy = T + 45; c.noTrade = true;
-      const p = Math.max(min, Math.min(v.ask, c.max, r50(c.offer + (c.max - c.offer) * Math.min(.95, .4 + e.sk * .045 + gm)))); // asks for the minimum before letting anyone walk
+      const p = Math.max(min, Math.min(v.ask, c.max, r50(c.offer + (c.max - c.offer) * Math.min(.95, staffShare(s, e, o.offline) + gm)))); // asks for the minimum before letting anyone walk
       if (p <= c.max) { const r = close(s, c.id, p, 0, e); if (r.ok) { e.sold = (e.sold || 0) + 1; e.made = (e.made || 0) + r.gross; say(s, 'staffsale', `${e.n} sold the ${label(r.v)} for ${usd(p)} (${usd(r.gross)} profit)`); } } else leave(s, c, `${e.n} could not reach your price floor`);
     } else if (e.r === 'detail') { const v = stock(s).find(v => v.st === 'inv' && !v.cleaned && !v.hold); if (v && prep(s, v.id, ['clean'], e.id).ok) e.busy = T + 30; }
     else if (e.r === 'mech') {
@@ -887,9 +893,10 @@ function endDay(s, o) {
   const hard = struggling(s);
   const mechs = s.staff.filter(e => e.r === 'mech').length;
   if (s.tier >= 3 && mechs) post(s, 'service', Math.round($c(190) * mechs * (.5 + s.rep / 100) * (1 + s.tier * .15)), 'Service department');
-  const room = o.offline ? Math.max(0, earnedAway(s, o)) : Infinity, rent = hard ? 0 : Math.min(s.cash, overhead(s), room); if (rent) post(s, 'overhead', -rent, 'Rent and utilities');
+  const paidAway = -((away?.overhead || 0) + (away?.payroll || 0)), room = o.offline ? Math.max(0, Math.floor((earnedAway(s, o) - paidAway * 2) / 3)) : Infinity, // away, costs take at most a third of what the team earned
+    rent = hard ? 0 : Math.min(s.cash, overhead(s), room); if (rent) post(s, 'overhead', -rent, 'Rent and utilities');
   const due = hard ? 0 : payroll(s), pay = Math.min(due, room - rent, o.offline ? s.cash : Infinity); if (o.offline && !hard) o.free = (o.free || 0) + overhead(s) + due - rent - pay; if (pay && s.cash >= pay) post(s, 'payroll', -pay, 'Daily wages');
-  else if (pay) { const part = s.staff.filter(e => { const w = ROLES[e.r].wage; if (s.cash >= w) { post(s, 'payroll', -w, 'Daily wages'); return true; } return false; }); say(s, 'bad', `You could not pay everyone. ${s.staff.length - part.length} staff left.`); s.staff = part; }
+  else if (pay) { const part = s.staff.filter(e => { const w = wage(s, e.r); if (s.cash >= w) { post(s, 'payroll', -w, 'Daily wages'); return true; } return false; }); say(s, 'bad', `You could not pay everyone. ${s.staff.length - part.length} staff left.`); s.staff = part; }
   if (s.up.service && s.tier >= 3) post(s, 'service', $c(up(s, 'service')), 'Service center');
   s.extra = null; branchDay(s); for (const c of s.cust.slice()) if (c.st === 'wait' && c.until <= s.day) leave(s, c, 'They bought elsewhere');
   const d = s.today, spent = -((d.overhead || 0) + (d.payroll || 0) + (d.ads || 0) + (d.refund || 0) + (d.inspect || 0) + Math.min(0, d.life || 0));
@@ -904,7 +911,7 @@ function endDay(s, o) {
 export function nextDayInfo(s) { const cost = struggling(s) ? 0 : overhead(s) + payroll(s); return { cost, low: cost > 0 && s.cash < cost * 1.5, going: s.cust.filter(c => c.until <= s.day).length, deal: s.cust.some(c => c.st === 'deal') }; }
 export function nextDay(s) { if (nextDayInfo(s).deal) return no('Finish or set aside your negotiation first.'); s.acc = 0; const d = s.day; while (s.day === d) tick(s, {}); tick(s, {}); return ok({ rep: s.reports.at(-1) }); }
 // Time away: 1 real hour = 1 business day, up to 8. Needs a salesperson and listed cars.
-// Going away never loses money: rent and wages come out of what the team earns while you are gone, cars never sell below cost,
+// Going away never loses money: rent and wages take at most a third of what the team earns while you are gone, cars never sell below cost,
 // a franchise week cannot be missed, and a rival's challenge waits for you.
 const earnedAway = (s, o) => s.stats.gross - o.gross + Object.entries(away || {}).reduce((t, [k, a]) => t + (['sale', 'trade', 'purchase', 'tow', 'repair', 'detail', 'fee'].includes(k) ? 0 : a), 0);
 export function offline(s, utc) {

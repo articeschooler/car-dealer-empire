@@ -123,3 +123,4 @@ html:not(.dark) #app [data-land=winter]{background-color:#cfe2f5;background-imag
 .tw{background:#5fae5a}.tw.beach{background:#2fb0c4}.tw.winter{background:#6f9fd0}.tw.desert{background:#c98440}.tw.blossom{background:#e07aa4}.tw.autumn{background:#c9752a}.tw.king{background:#39457a}.lgend .card{width:100%}
 .town span.sm{display:block}
 @media(max-width:385px){#nav button{font-size:12px}}@media(max-width:345px){#nav{grid-template-columns:repeat(6,minmax(0,1fr))}#nav button{font-size:11.5px}}
+.hotlot{color:var(--red);font-weight:800}

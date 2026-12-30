@@ -71,3 +71,9 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Level, skills, trophies, collection, outfits and shop items come along, plus one car. Cash, cars, staff, upgrades and brands stay behind.
 - Each town has its own scenery and two kinds of car worth 6% more. A golden gate over the way in shows the stars.
 - Simulated average player: about 22 hours to the first ending, then 15 to 18 for each new story (`RUNS=3 npm run balance`).
+
+## A tougher middle
+
+From the Independent Dealer up (`TOUGH` in `js/engine.js`): about 60% of auction lots are hot, with rivals who bid closer to real value; rent and wages rise with every property; buyers pay less and lose patience sooner over a rough or overpriced car; and salespeople settle low until they are trained. The first two properties are unchanged. While the player is away the team sells at the easier rate, and rent and wages take at most a third of what it earns.
+
+Simulated average player, Independent Dealer to Franchise Store: 5.4 hours before, 6.9 after. Daily profit there is about 22 to 27% lower.
