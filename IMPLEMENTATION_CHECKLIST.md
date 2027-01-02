@@ -14,7 +14,7 @@
 | Franchise Store: brands, new cars at invoice, weekly Bronze, Silver and Gold goals, standing orders | Built, tested; not tried on a real phone |
 | New-car haggling (swings, test drive, invoice) and extras after a deal | Built, tested |
 | Mystery cars, dealer challenges, sale days, hot streaks | Built, tested; not tried on a real phone |
-| Test tools: $100,000 and property unlock | Built, tested; must be gone before launch (set `TEST` to false) |
+| Test tools: $100,000 and property unlock | Built, tested; hidden from players since January 1, 2027 |
 | Preparation, pricing, honest disclosure | Built, tested |
 | Offers inbox, haggling, trade-ins, customer orders | Built, tested |
 | Six properties and 33 upgrades shown in 3D | Built, tested |

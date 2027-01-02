@@ -3,6 +3,11 @@
 // While TEST is true every item is free and no payment system is connected at all.
 // To sell for real later: set TEST to false and make pay() call the App Store / Google Play plugin.
 export const TEST = true;
+// The phone app puts this here before the game starts. It is undefined on the web.
+export const APP = globalThis.cdeNative;
+// Free test cash and skips. Only on the maker's own previews: never on the live site, never in an app.
+export const toolsOn = (h, port, app) => !app && (/(^|\.)(claudeusercontent\.com|claude\.ai)$/.test(h) || /^(localhost|127\.0\.0\.1)$/.test(h) && !!port);
+export const TOOLS = toolsOn(globalThis.location?.hostname || '', globalThis.location?.port, APP);
 export const CATALOG = {
   starter: { n: 'Starter Pack', price: 1.99, d: 'A golden retriever for your lot, a race suit and helmet, and Mint diner colors.', own: ['pet:golden', 'racing', 'helmet', 'mint-theme'] },
   pets: { n: 'Pet Pals', price: 2.99, d: 'A corgi, a dalmatian, a black cat and a goose who wander your lot. Tap to say hello, and pick their names.', own: ['pet:corgi', 'pet:dal', 'pet:goose', 'pet:black'] },
@@ -14,7 +19,7 @@ export const CATALOG = {
   themes: { n: 'Showroom Colors', price: 2.99, d: 'Mint diner, Sunset strip and Gold label for your signs, flags and roofs.', own: ['mint-theme', 'sunset-theme', 'gold-theme'] },
   pro: { n: 'Dealer Insight', price: 2.99, d: 'Sort any list by profit, demand and more.', own: ['pro'] },
   club: { n: 'The Whole Lot', price: 14.99, d: 'Everything in the shop, plus a gold Founder badge on your profile.', own: [] },
-  test: { n: 'Test cash', price: 0, d: '$100,000, as often as you like. Only here while the game is being tested.', own: [], cash: 100000, test: 1 }, // never sold: buy() refuses it when TEST is false
+  test: { n: 'Test cash', price: 0, d: '$100,000, as often as you like. Only on the maker’s own previews.', own: [], cash: 100000, test: 1 }, // never sold: buy() refuses it unless TOOLS is on
   cash: { n: 'Cash Boost', price: 0.99, d: '$3,000 for your business. One a day, so it helps without taking over.', own: [], cash: 3000 },
 };
 CATALOG.club.own = ['club', ...new Set(Object.values(CATALOG).flatMap(c => c.own))];
@@ -43,7 +48,7 @@ export const earned = s => Object.entries(ITEMS).flatMap(([g, L]) => Object.keys
 let busy = false;
 async function pay(id) { if (TEST) return { ok: true, receipt: 'test-' + id + '-' + Date.now().toString(36) }; return { ok: false, error: 'The shop is not open yet.' }; }
 export async function buy(id) {
-  if (!CATALOG[id] || CATALOG[id].test && !TEST) return { ok: false, error: 'Unknown item.' }; if (busy) return { ok: false, error: 'One moment, still working on the last one.' }; if (!CATALOG[id].cash && bought(id)) return { ok: false, error: 'You already own this.' };
+  if (!CATALOG[id] || CATALOG[id].test && !TOOLS) return { ok: false, error: 'Unknown item.' }; if (busy) return { ok: false, error: 'One moment, still working on the last one.' }; if (!CATALOG[id].cash && bought(id)) return { ok: false, error: 'You already own this.' };
   busy = true; try { const r = await pay(id); if (r.ok && !CATALOG[id].cash) { read()[id] = r.receipt; write(); } return r; } catch { return { ok: false, error: 'That did not go through. Nothing was charged.' }; } finally { busy = false; }
 }
 export const restore = () => Object.keys(read()).filter(k => CATALOG[k]).length;
