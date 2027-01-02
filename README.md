@@ -1,4 +1,4 @@
-# Car Dealer Empire
+# Car Dealer Sim
 Text-driven car dealership sim with a living 3D dealership. Portrait web app, no build step.
 
 - `js/engine.js` rules, `js/story.js` events, `js/scene.js` 3D dealership, `js/main.js` interface, `js/store.js` cosmetic shop

@@ -1,4 +1,4 @@
-# Car Dealer Empire: redesign
+# Car Dealer Sim: redesign
 
 A casual, text-driven dealership sim for phones, held upright. You read, decide and tap. A small 3D model of your business shows the result of every decision. No open world, walking, driving or idle clicking.
 

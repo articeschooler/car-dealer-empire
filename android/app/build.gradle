@@ -24,7 +24,7 @@ def twaManifest = [
     applicationId: 'com.cardealerempire.game',
     hostName: 'car-dealer-empire.articeschooler.workers.dev', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
-    name: 'Car Dealer Empire', // The application name.
+    name: 'Car Dealer Sim', // The application name.
     launcherName: 'Car Dealer', // The name shown on the Android Launcher.
     themeColor: '#FFFFFF', // The color used for the status bar.
     themeColorDark: '#202C49', // The color used for the dark status bar.

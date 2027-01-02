@@ -1,4 +1,4 @@
-// Car Dealer Empire - game rules. No graphics or browser code in here, so it can be tested in Node.
+// Car Dealer Sim - game rules. No graphics or browser code in here, so it can be tested in Node.
 // All money is integer cents. Every command checks everything first, then changes state.
 
 import { STORIES, TALES } from './story.js';
