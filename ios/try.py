@@ -14,7 +14,7 @@ g.A.new();if(!g.page)g.A.new();g.A.startnew();await wait(1500);
 const s=g.s;out.day=s.day;out.cash=s.cash/100;out.bar=getComputedStyle(document.documentElement).getPropertyValue('--x');
 const c=$('#lot canvas')||$('canvas');out.canvas=c?[c.width,c.height]:null;const gl=c&&(c.getContext('webgl2'));out.webgl=!!gl;
 const top=$('#bar').getBoundingClientRect(),nav=$('#nav').getBoundingClientRect();out.layout={top:top.top,barH:top.height,navBottom:Math.round(innerHeight-nav.bottom),w:innerWidth,h:innerHeight,screen:[screen.width,screen.height],safe:getComputedStyle($('#bar')).paddingTop};
-g.open('shop');await wait(600);const t=$('#sheet').innerText;out.shop={price:/\\$\\d+\\.\\d\\d/.test(t.replace(/\\$26\\.91[^\\n]*/,'')),testing:/test/i.test(t),free:/Free/.test(t)};out.shopText=t.slice(0,160);g.close();
+g.open('shop');await wait(600);const t=$('#sheet').innerText;out.shop={price:/\\$\\d+\\.\\d\\d/.test(t),testing:/test/i.test(t),free:/free/i.test(t),soon:(t.match(/coming soon/gi)||[]).length};out.shopText=t.slice(0,160);g.close();
 s.stats.sold=6;s.ch={i:0,k:'sold',st:'offer',until:s.day+2};g.open('duel');await wait(300);out.bet=/Bet /.test($('#sheet').innerText);g.close();s.stats.sold=0;s.ch=null;
 // the save server, from inside the app, and then it tidies up after itself
 const api=cdeNative.site+'/api/save',h={'content-type':'application/json'};
@@ -63,7 +63,7 @@ for size, name, scenes in phones:
     r = run(u, FIRST); print(json.dumps(r)); sim('io', u, 'screenshot', str(OUT / f'{size}-first.png'))
     want = {'tools': False, 'webgl': True, 'day': 1, 'cash': 5000, 'bet': False, 'health': True, 'post': 201, 'get': 200, 'same': True, 'put': 200, 'del': 200, 'buzz': True}
     bad += [f'{size}: {k} is {r.get(k)!r}, expected {v!r}' for k, v in want.items() if r.get(k) != v]
-    if r['shop']['price'] or r['shop']['testing'] or not r['shop']['free']: bad.append(f"{size}: shop shows {r['shop']}")
+    if r['shop']['price'] or r['shop']['testing'] or r['shop']['free'] or r['shop']['soon'] < 11: bad.append(f"{size}: shop shows {r['shop']}")
     if r['layout']['top'] or abs(r['layout']['navBottom']) > 1: bad.append(f"{size}: layout {r['layout']}")
     a = run(u, LOSE); b = run(u, BACK); print('kept after closing:', a, 'brought back:', b)
     if not (a['had'] and a['gone'] and b['back']): bad.append(f'{size}: saving {a} {b}')

@@ -5,6 +5,9 @@
 export const TEST = true;
 // The phone app puts this here before the game starts. It is undefined on the web.
 export const APP = globalThis.cdeNative;
+// In the phone app the packs say Coming soon until App Store payments are connected. The web version stays free for testing.
+export const comingSoon = (app, test) => !!app && test;
+export const SOON = comingSoon(APP, TEST);
 // Free test cash and skips. Only on the maker's own previews: never on the live site, never in an app.
 export const toolsOn = (h, port, app) => !app && (/(^|\.)(claudeusercontent\.com|claude\.ai)$/.test(h) || /^(localhost|127\.0\.0\.1)$/.test(h) && !!port);
 export const TOOLS = toolsOn(globalThis.location?.hostname || '', globalThis.location?.port, APP);
@@ -48,7 +51,7 @@ export const earned = s => Object.entries(ITEMS).flatMap(([g, L]) => Object.keys
 let busy = false;
 async function pay(id) { if (TEST) return { ok: true, receipt: 'test-' + id + '-' + Date.now().toString(36) }; return { ok: false, error: 'The shop is not open yet.' }; }
 export async function buy(id) {
-  if (!CATALOG[id] || CATALOG[id].test && !TOOLS) return { ok: false, error: 'Unknown item.' }; if (busy) return { ok: false, error: 'One moment, still working on the last one.' }; if (!CATALOG[id].cash && bought(id)) return { ok: false, error: 'You already own this.' };
+  if (!CATALOG[id] || CATALOG[id].test && !TOOLS) return { ok: false, error: 'Unknown item.' }; if (SOON) return { ok: false, error: 'Coming soon.' }; if (busy) return { ok: false, error: 'One moment, still working on the last one.' }; if (!CATALOG[id].cash && bought(id)) return { ok: false, error: 'You already own this.' };
   busy = true; try { const r = await pay(id); if (r.ok && !CATALOG[id].cash) { read()[id] = r.receipt; write(); } return r; } catch { return { ok: false, error: 'That did not go through. Nothing was charged.' }; } finally { busy = false; }
 }
 export const restore = () => Object.keys(read()).filter(k => CATALOG[k]).length;
