@@ -25,16 +25,19 @@ jobs:
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
       VERSION: ${{ inputs.version }}
     steps:
+      - uses: actions/checkout@v4
       - name: Are the secrets there?
         run: |
           bad=0; while read -r n s; do [ -n "${!n}" ] || { echo "::error::The secret $s is missing. Add it in the repository settings."; bad=1; }; done <<< $'KEY ASC_KEY\nKEY_ID ASC_KEY_ID\nISSUER ASC_ISSUER_ID\nTEAM APPLE_TEAM_ID'
           [ "$bad" = 0 ] || exit 1
-          [[ "$KEY" == *"BEGIN PRIVATE KEY"* && "$KEY" == *"END PRIVATE KEY"* ]] || { echo "::error::ASC_KEY must hold the whole key file, with its BEGIN and END lines."; exit 1; }
           [[ "$KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::ASC_KEY_ID should be 10 letters and numbers."; exit 1; }
           [[ "$ISSUER" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::ASC_ISSUER_ID should be 36 characters with dashes."; exit 1; }
           [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID should be 10 letters and numbers."; exit 1; }
           [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::The version must look like 1.0 or 1.0.1"; exit 1; }
         shell: bash
+      - name: Is the key readable?
+        run: |
+          bash ios/key.sh "$RUNNER_TEMP/k.p8"; rm -f "$RUNNER_TEMP/k.p8"
   try:
     needs: ready
     if: ${{ !cancelled() && needs.ready.result != 'failure' }}
@@ -97,7 +100,7 @@ jobs:
       - name: Sign and send
         shell: bash -eo pipefail {0}
         run: |
-          umask 077; F="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$F"' EXIT; printf '%s\n' "$KEY" > "$F"
+          umask 077; F="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$F"' EXIT; bash ios/key.sh "$F"
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
