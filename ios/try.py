@@ -33,7 +33,7 @@ SCENES = {
   '2-auction': scene(3, 86400, "const l=s.auction.lots[0];Object.assign(l.v,{m:'jack',year:2019,mi:31200,color:'#f0443c',defects:[],accident:false,seen:{ext:1,int:1,eng:1,trans:1,tire:1},c:{ext:88,int:84,eng:90,trans:88,tire:80}});delete l.v.tale;const w=E.value(s,l.v);l.start=Math.round(w*.45/10000)*10000;l.reserve=Math.round(w*.6/10000)*10000;l.rivals=[{n:'Hank P.',i:0,max:Math.round(w*.66/10000)*10000},{n:'Gloria B.',max:Math.round(w*.62/10000)*10000}];g.open('bid',l.v.id);await wait(500);g.A.bid1(l.v.id);await settle(3500);", sold=70),
   '3-haggle': scene(4, 214000, "const v=car(1,'talon',{color:'#ffc02e'});E.list(s,v.id,v.ask);for(let i=0;i<900&&!s.cust.length;i++)E.advance(s,5);const c=s.cust[0];if(c){g.goTab('deals');g.A.deal?.(c.id)}await settle(3000);", sold=160),
   '4-car': scene(5, 640000, "const v=car(0,'serata',{color:'#25a36b'});g.open('car',v.id);await settle(3000);", sold=240),
-  '5-start': scene(1, 5000, "const v=car(1,'dart',{color:'#2f7fe0',year:2012});g.goTab('home');await settle(3500);", sold=3),
+  '5-start': scene(1, 5000, "const v=car(1,'dart',{color:'#2f7fe0',year:2012});s.rep=12;g.goTab('home');await settle(3500);", sold=3),
   '6-legend': scene(6, 4200000, "for(const [k,x] of Object.entries(E.LEGENDCARS).slice(0,4)){const v=car(40,x[0],{color:x[1],lc:k,mine:'legend',st:'kept',id:'L'+k});delete s.cars[v.id];s.garage[v.id]=v;}g.open('stars');await settle(3000);", sold=1300, stars=3),
 }
 
@@ -69,6 +69,6 @@ for size, name, scenes in phones:
     if not (a['had'] and a['gone'] and b['back']): bad.append(f'{size}: saving {a} {b}')
     for k in scenes: run(u, SCENES[k]); time.sleep(1); print('picture', k, flush=True); sim('io', u, 'screenshot', str(OUT / f'{size}-{k}.png'))
     if size == 'medium': # no connection to speak of: the whole game is in the app, so this must still open
-        sim('ui', u, 'appearance', 'dark'); run(u, WAIT + "g.A.set('dark:on');await wait(300);g.A.new();if(!g.page)g.A.new();g.A.startnew();await wait(2500);return '{}'", 60); sim('io', u, 'screenshot', str(OUT / 'medium-dark.png'))
+        d = run(u, WAIT + "g.A.dark('on');await wait(300);g.A.new();if(!g.page)g.A.new();g.A.startnew();await wait(2500);return JSON.stringify({dark:document.documentElement.classList.contains('dark')})", 60); sim('io', u, 'screenshot', str(OUT / 'medium-dark.png')); bad += [] if d.get('dark') else ['medium: dark mode did not turn on']
     sim('shutdown', u); sim('delete', u)
 print('\n' + ('PROBLEMS:\n' + '\n'.join(bad) if bad else 'Everything worked.')); sys.exit(bool(bad))
