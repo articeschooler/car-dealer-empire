@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support | Car Dealer Empire</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(vendor/fredoka-latin-700-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Nunito;font-weight:700;src:url(vendor/nunito-latin-700-normal.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light dark;--bg:#f3f7fd;--ink:#1d2b4f;--soft:#5a688a;--link:#1d68b2;--line:#d5e0f0}
+@media(prefers-color-scheme:dark){:root{--bg:#121826;--ink:#eaf0fc;--soft:#a9b6d2;--link:#7cc0ff;--line:#2c3850}}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.55 Nunito,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom))}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;line-height:1.15}h1{font-size:30px;margin:18px 0 4px}h2{font-size:21px;margin:30px 0 6px}
+p{margin:0 0 12px}ul{margin:0 0 12px;padding-left:22px}li{margin:4px 0}.soft{color:var(--soft);font-size:15px}a{color:var(--link)}
+.back{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--line);text-decoration:none}
+.q{border-top:1px solid var(--line);padding:12px 0}.q summary{cursor:pointer;min-height:28px}.q p{margin:8px 0 0}
+label{display:block;margin:14px 0 6px}textarea,input,select{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:2px solid var(--line);border-radius:14px;padding:12px}textarea{min-height:140px}select option{color:#1d2b4f}
+button{margin-top:16px;font:700 18px Fredoka,system-ui,sans-serif;min-height:54px;width:100%;border:0;border-radius:18px;background:#22a565;color:#06260f;cursor:pointer}button:disabled{opacity:.6}#ok{min-height:1.5em;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">Back to the game</a>
+<h1>Support</h1>
+<p class="soft">Car Dealer Empire, on the web, Android and iPhone.</p>
+<h2>Quick answers</h2>
+<details class="q"><summary>How do I move my game to another phone?</summary><p>Open Settings in the game and find your player code. On the other phone, open the game, tap <b>I have a player code</b> and type it in.</p></details>
+<details class="q"><summary>I lost my game. Can I get it back?</summary><p>Yes, if you still have your player code. Start the game, tap <b>I have a player code</b> and type it in. Without the code we cannot tell which game was yours.</p></details>
+<details class="q"><summary>Does the game cost money?</summary><p>No. Everything in the shop is free right now, and no payment details are collected.</p></details>
+<details class="q"><summary>How do I delete my data?</summary><p>Open Settings and tap <b>Delete my online save</b>. Then tap <b>Start over</b> to erase the game on your phone. More in the <a href="privacy.html">privacy policy</a>.</p></details>
+<h2>Write to us</h2>
+<p>Found a bug, have an idea, or need help? Your message goes straight to the person who makes the game.</p>
+<form id="f"><label for="k">What is it about?</label><select id="k"><option value="other">I need help</option><option value="bug">Something is broken</option><option value="idea">I have an idea</option></select>
+<label for="t">Your message</label><textarea id="t" required minlength="4" maxlength="850" placeholder="Never include your player code"></textarea>
+<label for="e">Your email, only if you want an answer</label><input id="e" type="email" maxlength="120" autocomplete="email">
+<button>Send</button><p id="ok" role="status"></p></form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$('f').onsubmit = async ev => { ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; $('ok').textContent = 'Sending...';
+  try { const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: $('k').value, text: $('t').value.trim() + ($('e').value.trim() ? '\n\nAnswer to: ' + $('e').value.trim() : ''), info: 'support page' }) }), q = await r.json(); if (r.status !== 201) throw Error(q.error); $('ok').textContent = 'Sent. Thank you!'; $('t').value = ''; }
+  catch (e) { $('ok').textContent = (e.message && !/fetch|load/i.test(e.message) ? e.message : 'That did not go through. Check your connection and try again.') + ' Your message is still here.'; } b.disabled = false; };
+</script>
+</body>
+</html>

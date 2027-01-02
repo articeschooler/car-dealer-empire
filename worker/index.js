@@ -43,4 +43,8 @@ async function api(req, env) {
   if (m === 'DELETE') { await db(env, d => d.prepare('DELETE FROM saves WHERE id = ?').bind(id).run()); return json({ ok: true }); }
   return json({ error: 'Not allowed.' }, 405);
 }
-export default { async fetch(req, env) { if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req); try { return await api(req, env); } catch (e) { console.error(e); return json({ error: 'The save server had a problem.' }, 500); } } };
+// The iPhone app has the game inside it, so its requests come from another origin. Only that one is let in; other websites stay out.
+const APPS = ['cde://game'], open = (req, r) => { const o = req.headers.get('origin'); if (APPS.includes(o)) { r.headers.set('access-control-allow-origin', o); r.headers.set('vary', 'Origin'); } return r; };
+export default { async fetch(req, env) { if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+  if (req.method === 'OPTIONS' && APPS.includes(req.headers.get('origin'))) return open(req, new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } }));
+  try { return open(req, await api(req, env)); } catch (e) { console.error(e); return open(req, json({ error: 'The save server had a problem.' }, 500)); } } };

@@ -1,13 +1,14 @@
 // Talks to the save server. If there is no server (a preview, or offline), the game simply keeps saving on the device.
+const SITE = globalThis.cdeNative?.site || ''; // the phone app has the game inside it, so it needs the full address
 const KEY = 'cde.cloud', store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(x) { try { localStorage.setItem(KEY, JSON.stringify(x)); } catch { } } };
 export const cloud = { on: false, checked: false, busy: false, version: null, err: '', ...{ code: null, rev: 0, clean: false, at: 0, off: false }, ...store.get() };
 const keep = () => store.set({ code: cloud.code, rev: cloud.rev, clean: cloud.clean, at: cloud.at, off: cloud.off });
 export const isCode = t => /^(CDE)?[2-9A-HJ-NP-Z]{16}$/.test(String(t).toUpperCase().replace(/[\s-]/g, ''));
 async function call(method, body, { code = cloud.code, q = '', last } = {}) {
   const b = body && JSON.stringify(body), c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-  try { const r = await fetch('/api/save' + q, { method, body: b, signal: c.signal, keepalive: !!last && (b?.length || 0) < 60000, headers: { ...(b && { 'content-type': 'application/json' }), ...(code && { authorization: 'Bearer ' + code }) } }); return { status: r.status, ...await r.json() }; } catch { return { status: 0, error: 'No connection.' }; } finally { clearTimeout(t); }
+  try { const r = await fetch(SITE + '/api/save' + q, { method, body: b, signal: c.signal, keepalive: !!last && (b?.length || 0) < 60000, headers: { ...(b && { 'content-type': 'application/json' }), ...(code && { authorization: 'Bearer ' + code }) } }); return { status: r.status, ...await r.json() }; } catch { return { status: 0, error: 'No connection.' }; } finally { clearTimeout(t); }
 }
-export async function health() { try { const r = await fetch('/api/health', { cache: 'no-store' }), x = await r.json(); return x.game === 'car-dealer-empire' ? x.version : null; } catch { return null; } }
+export async function health() { try { const r = await fetch(SITE + '/api/health', { cache: 'no-store' }), x = await r.json(); return x.game === 'car-dealer-empire' ? x.version : null; } catch { return null; } }
 export const changed = () => { if (cloud.clean) { cloud.clean = false; keep(); } edits++; }; let edits = 0;
 export const adopt = r => { cloud.rev = r.rev; cloud.clean = true; cloud.at = Date.now(); cloud.err = ''; keep(); };
 export const forget = () => { Object.assign(cloud, { code: null, rev: 0, clean: false, at: 0 }); keep(); };
@@ -27,4 +28,4 @@ export async function erase() { if (cloud.busy) return { ok: false, error: 'Stil
 export const enable = () => { cloud.off = false; cloud.clean = false; cloud.checked = true; keep(); };
 
 // A short message to the maker of the game. Nothing that says who sent it goes along.
-export async function feedback(x) { try { const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x), signal: AbortSignal.timeout?.(12000) }), q = await r.json(); return r.status === 201 ? { ok: true } : { ok: false, error: q.error }; } catch { return { ok: false, error: 'No connection. Your message is still here.' }; } }
+export async function feedback(x) { try { const r = await fetch(SITE + '/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x), signal: AbortSignal.timeout?.(12000) }), q = await r.json(); return r.status === 201 ? { ok: true } : { ok: false, error: q.error }; } catch { return { ok: false, error: 'No connection. Your message is still here.' }; } }

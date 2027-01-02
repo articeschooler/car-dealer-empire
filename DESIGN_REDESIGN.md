@@ -90,3 +90,13 @@ Everything here needs at least one gold star (`legendMorning` in `js/engine.js`)
 From the Independent Dealer up (`TOUGH` in `js/engine.js`): about 60% of auction lots are hot, with rivals who bid closer to real value; rent and wages rise with every property; buyers pay less and lose patience sooner over a rough or overpriced car; and salespeople settle low until they are trained. The first two properties are unchanged. While the player is away the team sells at the easier rate, and rent and wages take at most a third of what it earns.
 
 Simulated average player, Independent Dealer to Franchise Store: 5.4 hours before, 6.9 after. Daily profit there is about 22 to 27% lower.
+
+## The iPhone app
+
+`ios/` is a small native app with the whole game inside it, so it opens with no connection and follows Apple's rule against downloading code. That means a game update reaches iPhones only through a new build and Apple's review; the website and Android update by themselves.
+
+- `GameFiles.swift` serves the bundled files as `cde://game/`. `copy-game.sh` copies them in at build time.
+- `native.js` tells the game it is in the app (`Shop.APP`), keeps a second copy of the save outside web storage, and connects vibration, sharing, copying and the status bar color.
+- Online saves use the same server. `worker/index.js` lets in the app's own origin and no other.
+- In the app there are no crossed-out prices, no test tools, and dealer challenges are for the prize only: Apple counts betting play money as simulated gambling, which raises the age rating.
+- `.github/workflows/ios.yml` builds it, runs `ios/try.py` on simulated iPhones and takes the store pictures. Started by hand with "upload", it also sends the app to App Store Connect. The four secrets it needs live only in GitHub's settings.

@@ -508,7 +508,7 @@ export const brandOf = m => Object.keys(BRANDS).find(k => BRANDS[k].models.inclu
 // Where a car sits in its brand's price list: 0 is the cheapest, 1 the most expensive. Dearer cars leave more room under the sticker.
 export const ladder = m => { const L = BRANDS[brandOf(m)].models.slice().sort((a, b) => MODELS[a].base - MODELS[b].base); return L.indexOf(m) / (L.length - 1); };
 export const goldOn = (s, k) => (s?.fr?.[k]?.gold || 0) > s?.day; // reaching Gold cuts the brand's invoices for a week
-export const invoice = (m, s) => r50(MODELS[m].base * (.93 - .05 * ladder(m) - (s && goldOn(s, brandOf(m)) ? GOLDCUT : 0) - (s ? .01 * lperk(s, 'maker') : 0)));
+export const invoice = (m, s) => r50(MODELS[m].base * (.93 - .05 * ladder(m) - (s && goldOn(s, brandOf(m)) ? GOLDCUT : 0)) * (1 - (s ? MAKERCUT * lperk(s, 'maker') : 0))), MAKERCUT = .05;
 export const signFee = (s, k) => s.frN || BRANDS[k].secret ? BRANDS[k].fee : 0; // your first brand comes with the building
 export const weekEnd = (s, k) => !!s.fr?.[k] && s.fr[k].until - s.day <= PUSH;
 export const newStock = (s, k) => stock(s).filter(v => v.nw === k).length;
@@ -832,7 +832,7 @@ export function testSkip(s) { s.skip = s.tier + 1; return ok(); }
 export const MAXSTAR = 10, stars = s => s.legacy?.stars || 0, lperk = (s, k) => s.legacy?.perks?.[k] || 0, starPay = s => .03 * Math.min(MAXSTAR, stars(s)), runSold = s => s.stats.sold - (s.run?.sold || 0);
 export const PERKS = {
   nest:  { n: 'Nest egg', d: 'Start with $25,000 more' }, name: { n: 'Famous name', d: 'Start with 20 more reputation' }, bids: { n: 'Auction regular', d: 'Rival bidders stop 3% sooner' },
-  crew:  { n: 'Loyal crew', d: 'Wages 12% lower, and room for one more person' }, crowd: { n: 'Word of mouth', d: '8% more shoppers' }, build: { n: 'Friends in construction', d: 'Properties and upgrades 8% cheaper' }, maker: { n: 'Factory friend', d: 'Every new-car invoice 1% lower' } };
+  crew:  { n: 'Loyal crew', d: 'Wages 12% lower, and room for one more person' }, crowd: { n: 'Word of mouth', d: '8% more shoppers' }, build: { n: 'Friends in construction', d: 'Properties and upgrades 8% cheaper' }, maker: { n: 'Factory friend', d: 'Brand-new cars at 5% below invoice' } };
 export const CITIES = {
   maple:  { n: 'Maple Falls', d: 'Quiet streets and friendly faces.', land: 'green', cats: [] },
   coral:  { n: 'Coral Bay', d: 'Sun, sand and very loud engines.', land: 'beach', cats: ['sports', 'exotic'] }, pine: { n: 'Frostpine', d: 'Snow eight months a year. Bring boots.', land: 'winter', cats: ['truck', 'suv'] },

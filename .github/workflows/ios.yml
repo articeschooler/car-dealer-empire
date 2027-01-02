@@ -1,0 +1,77 @@
+# Builds the iPhone app on a Mac, tries it on simulated iPhones and takes the store pictures.
+# Run it by hand with "Send to App Store Connect" ticked to upload a build for TestFlight and review.
+# Uploading needs four secrets (Settings, Secrets and variables, Actions). Never put them in a file here.
+name: iPhone app
+on:
+  workflow_dispatch:
+    inputs:
+      upload: { description: Send to App Store Connect, type: boolean, default: false }
+      version: { description: Version number players see, default: '1.0' }
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+concurrency: { group: ios, cancel-in-progress: false }
+jobs:
+  try:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Newest finished Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc|candidate' | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Build for the simulator
+        run: xcodebuild -project ios/CarDealerEmpire.xcodeproj -scheme CarDealerEmpire -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build | tail -40
+        shell: bash -eo pipefail {0}
+      - name: Build for a real iPhone, as players get it
+        shell: bash -eo pipefail {0}
+        run: |
+          xcodebuild -project ios/CarDealerEmpire.xcodeproj -scheme CarDealerEmpire -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dr CODE_SIGNING_ALLOWED=NO build | tail -40
+          APP=/tmp/dr/Build/Products/Release-iphoneos/CarDealerEmpire.app
+          du -sh "$APP"; ls "$APP" "$APP/game"
+          if grep -q CDE_TEST "$APP/CarDealerEmpire"; then echo 'The test hook must not be in the finished app'; exit 1; fi
+          test -f "$APP/PrivacyInfo.xcprivacy" && test -f "$APP/native.js" && test -f "$APP/Assets.car"
+          plutil -p "$APP/Info.plist" | grep -E 'Identifier|ShortVersion|DTSDKName|MinimumOS|Encryption|IconName'
+      - name: Try it on simulated iPhones
+        run: python3 ios/try.py /tmp/dd/Build/Products/Debug-iphonesimulator/CarDealerEmpire.app shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-pictures, path: shots, if-no-files-found: ignore }
+  upload:
+    needs: try
+    if: github.event_name == 'workflow_dispatch' && inputs.upload
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      KEY: ${{ secrets.ASC_KEY }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Are the secrets there?
+        run: |
+          for n in KEY KEY_ID ISSUER TEAM; do [ -n "${!n}" ] || { echo "::error::Missing secret. Add ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID in the repository settings."; exit 1; }; done
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::The version must look like 1.0 or 1.0.1"; exit 1; }
+        shell: bash
+      - uses: actions/checkout@v4
+      - name: Newest finished Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc|candidate' | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Build the finished app
+        shell: bash -eo pipefail {0}
+        run: xcodebuild -project ios/CarDealerEmpire.xcodeproj -scheme CarDealerEmpire -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/game.xcarchive CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive | tail -20
+      - name: Sign and send
+        shell: bash -eo pipefail {0}
+        run: |
+          umask 077; F="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$F"' EXIT; printf '%s\n' "$KEY" > "$F"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$TEAM</string><key>manageAppVersionAndBuildNumber</key><false/><key>uploadSymbols</key><true/></dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath /tmp/game.xcarchive -exportPath /tmp/out -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates -authenticationKeyPath "$F" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
