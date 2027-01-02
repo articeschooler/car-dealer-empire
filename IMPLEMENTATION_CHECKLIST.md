@@ -31,6 +31,7 @@
 | Performance on real phones | Not measured |
 | Branches in five towns, sending cars to them | Built, tested |
 | Price advice for slow cars, buttons for many cars at once, town ranking, 48 story events | Built, tested |
+| Legend stories: crown, head start, loyal salesperson, legend auction, 7 legend cars, celebrities, secret brand | Built, tested in a simulated phone |
 | Shop with try-on: pets, scenery, sale celebrations, trucks, colors, stripes, outfits; one item to earn in most groups | Built, tested |
 | Cash Boost limited to one a day | Built, tested |
 | Photo of the lot to share or save | Built; saving tested, the phone share menu not checked on a real phone |

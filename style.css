@@ -124,3 +124,11 @@ html:not(.dark) #app [data-land=winter]{background-color:#cfe2f5;background-imag
 .town span.sm{display:block}
 @media(max-width:385px){#nav button{font-size:12px}}@media(max-width:345px){#nav{grid-template-columns:repeat(6,minmax(0,1fr))}#nav button{font-size:11.5px}}
 .hotlot{color:var(--red);font-weight:800}
+
+/* only for legends */
+.lgtag{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;background:linear-gradient(180deg,#ffd75e,#eeae22);color:#4a3000;border-radius:11px;padding:2px 9px 2px 6px;font:700 14px/1.3 var(--f);margin-left:7px;white-space:nowrap}.lgtag svg{width:15px;height:15px;fill:#4a3000;stroke:#4a3000;flex:none}.nm{display:inline-flex;align-items:center;flex-wrap:wrap}.who2 span .lgtag,.rk span .lgtag,.jb span .lgtag{display:inline-flex}
+#me .crown{position:absolute;top:-10px;left:50%;width:30px;height:22px;margin-left:-15px;display:block;pointer-events:none}#me .crown svg{width:30px;height:24px;fill:#ffcf3f;stroke:#8a5a00;stroke-width:1.700;display:block}#me.legend{background:conic-gradient(#f5b928 calc(var(--p)*1%),#f8e3a6 0)}html.dark #me.legend{background:conic-gradient(#f5b928 calc(var(--p)*1%),#6b5526 0)}#me.legend.dot::after{top:auto;bottom:-3px;right:-3px}
+.goldc,.row.gold{box-shadow:0 0 0 3px #f0b429,0 3px 0 3px var(--edge)}.pill.lg{background:#ffe08a;color:#4a3000;display:inline-flex;align-items:center;gap:4px}.pill.lg svg{width:14px!important;height:14px!important;margin:0!important;padding:0!important;fill:#4a3000;stroke:#4a3000}.tale b svg{width:20px;height:20px;margin:0 6px -4px 0;fill:currentColor}
+.seg button svg{width:16px;height:16px;margin:0 4px -3px 0}.prz{gap:14px}.prz .fi svg{width:40px;height:40px;padding:9px;border-radius:50%;background:#fff0c2;color:#8a5a00}html.dark .prz .fi svg{background:#5a4514;color:#ffdc7a}.prz .mut{display:block}
+.lcb{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}.lcb .ph{height:86px}.lcb .ph img{filter:var(--unseen)}.lcb.got .ph img{filter:none}.lcb b{font:600 20px/1.2 var(--f);display:block}.lcb span span{display:block}.bk.lgot{box-shadow:0 0 0 3px #f0b429}
+@media(max-width:345px){.lcb{grid-template-columns:104px 1fr}.seg button svg{display:none}}

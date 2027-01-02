@@ -72,6 +72,19 @@ Buy at auction, prepare with one tap, list, answer offers or haggle, take trade-
 - Each town has its own scenery and two kinds of car worth 6% more. A golden gate over the way in shows the stars.
 - Simulated average player: about 22 hours to the first ending, then 15 to 18 for each new story (`RUNS=3 npm run balance`).
 
+## Only for legends
+
+Everything here needs at least one gold star (`legendMorning` in `js/engine.js`). A first story never shows any of it, apart from a teaser on the legend page and an "unknown number" on the Franchise page.
+
+- Crown on the player's picture, and a gold tag with the star count by their name on the profile and town ranking.
+- Skip the driveway: from star 2 a new story starts at the Roadside Lot, from star 4 at the Independent Dealer (`startTier`, `HEAD`).
+- Best salesperson: the highest-level one comes along as `legacy.pal`, fully trained. They join at the Roadside Lot, earn a normal wage and take no staff spot. Letting them go lasts until the next story.
+- Legend auction: once a week, for one day. Two rare cars (`RARES`, worth 30 to 70% more) sized to the player's property and cash, plus the town's legend car until it is won. If that morning passes while the player is away, it waits.
+- Seven legend cars (`LEGENDCARS`), one per town. No parking needed, never for sale, kept through every story, and 2% more shoppers each. They stay out of every ordinary pool (`min` 99) and out of the "every model" trophy.
+- Celebrities: eight invented people. One calls every few days with three wishes and six days to fill them. They pay 28 to 42% over value up to a ceiling for the property, give 3 extra reputation and bring 40% more shoppers the next day. In tests a car that could fit turned up in time for about 9 in 10 requests.
+- Auric, the secret brand: four models, from the Luxury Showroom up, $400,000 to join, outside the brand limit.
+- Simulated average player: the second to fifth stories take about 20, 19, 18 and 18 hours, against 20 and 19 for the second and third before these extras.
+
 ## A tougher middle
 
 From the Independent Dealer up (`TOUGH` in `js/engine.js`): about 60% of auction lots are hot, with rivals who bid closer to real value; rent and wages rise with every property; buyers pay less and lose patience sooner over a rough or overpriced car; and salespeople settle low until they are trained. The first two properties are unchanged. While the player is away the team sells at the easier rate, and rent and wages take at most a third of what it earns.
