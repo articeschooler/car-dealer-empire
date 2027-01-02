@@ -40,6 +40,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-pictures, path: shots, if-no-files-found: ignore }
+  pictures: # puts the pictures on a branch of their own, where they are easy to open
+    needs: try
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: iphone-pictures, path: p }
+      - run: |
+          cd p && git init -q -b iphone-pictures && git add -A && git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm 'Pictures from the simulated iPhones'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" iphone-pictures
   upload:
     needs: try
     if: github.event_name == 'workflow_dispatch' && inputs.upload

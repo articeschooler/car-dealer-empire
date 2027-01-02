@@ -12,7 +12,7 @@ enum SelfTest {
         try? FileManager.default.removeItem(at: out)
         Task { @MainActor in
             var text: String
-            do { text = try await web.callAsyncJavaScript(script, contentWorld: .page) as? String ?? "null" } catch { text = "{\"failed\":\(String(reflecting: "\(error)"))}" }
+            do { text = try await web.callAsyncJavaScript(script, contentWorld: .page) as? String ?? "null" } catch { text = (try? JSONEncoder().encode(["failed": "\((error as NSError).userInfo)"])).flatMap { String(data: $0, encoding: .utf8) } ?? "{\"failed\":\"?\"}" }
             try? text.write(to: out, atomically: true, encoding: .utf8)
         }
     }
