@@ -7,6 +7,7 @@ on:
     inputs:
       upload: { description: Send to App Store Connect, type: boolean, default: false }
       version: { description: Version number players see, default: '1.0' }
+      skip_tests: { description: Skip the phone tests (only if they just passed), type: boolean, default: false }
   push:
     branches: [main]
     paths: ['ios/**', '.github/workflows/ios.yml']
@@ -28,12 +29,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Are the secrets right?
         run: bash ios/secrets.sh
-      - name: Is the key readable?
+      - name: Does Apple accept the key?
         run: |
-          bash ios/key.sh "$RUNNER_TEMP/k.p8"; rm -f "$RUNNER_TEMP/k.p8"
+          bash ios/key.sh "$RUNNER_TEMP/k.p8"; trap 'rm -f "$RUNNER_TEMP/k.p8"' EXIT
+          python3 ios/apple.py "$RUNNER_TEMP/k.p8"
   try:
     needs: ready
-    if: ${{ !cancelled() && needs.ready.result != 'failure' }}
+    if: ${{ !cancelled() && needs.ready.result != 'failure' && !inputs.skip_tests }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -61,7 +63,7 @@ jobs:
         with: { name: iphone-pictures, path: shots, if-no-files-found: ignore }
   pictures: # puts the pictures on a branch of their own, where they are easy to open
     needs: try
-    if: always() && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.try.result != 'skipped' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
@@ -72,7 +74,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" iphone-pictures
   upload:
     needs: [ready, try]
-    if: ${{ !cancelled() && needs.ready.result == 'success' && needs.try.result == 'success' }}
+    if: ${{ !cancelled() && needs.ready.result == 'success' && (needs.try.result == 'success' || (inputs.skip_tests && needs.try.result == 'skipped')) }}
     runs-on: macos-26
     timeout-minutes: 45
     env:
